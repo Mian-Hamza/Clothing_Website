@@ -13,9 +13,14 @@ import {
   adminGetOrder,
   adminUpdateOrderStatus,
 } from "../controllers/order.controller.js";
+import { analytics, orderCounts, exportCsv } from "../controllers/analytics.controller.js";
 
 const router = Router();
 router.use(protect, adminOnly); // everything below is admin only
+
+// Analytics and reports
+router.get("/analytics", analytics);
+router.get("/reports/export", exportCsv);
 
 // Products
 router.get("/products", adminListProducts);
@@ -25,8 +30,9 @@ router.put("/products/:id", adminUpdateProduct);
 router.delete("/products/:id", adminDeleteProduct);
 router.patch("/variants/:id/stock", adminUpdateStock);
 
-// Orders
+// Orders ("/counts" must come before "/:id")
 router.get("/orders", adminListOrders);
+router.get("/orders/counts", orderCounts);
 router.get("/orders/:id", adminGetOrder);
 router.patch("/orders/:id/status", adminUpdateOrderStatus);
 
