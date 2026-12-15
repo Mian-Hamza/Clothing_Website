@@ -9,7 +9,7 @@ export const errorHandler = (err, req, res, next) => {
   if (err.name === "MulterError") {
     status = 400;
     message =
-      err.code === "LIMIT_FILE_SIZE" ? "Each image must be 5MB or smaller"
+      err.code === "LIMIT_FILE_SIZE" ? "That image is too large (photos up to 10MB, product images up to 5MB)"
       : err.code === "LIMIT_FILE_COUNT" || err.code === "LIMIT_UNEXPECTED_FILE" ? "Too many images (max 6 at a time)"
       : err.message;
   } else if (err.code === "23505") {
