@@ -12,6 +12,8 @@ import { MAX_QTY_PER_ITEM } from "../utils/constants";
 import QtySelector from "../components/ui/QtySelector";
 import ProductCard from "../components/ui/ProductCard";
 import Loader from "../components/ui/Loader";
+import SizeAdvisor from "../components/ai/SizeAdvisor";
+import TryOn from "../components/ai/TryOn";
 
 const FALLBACK = "https://placehold.co/800x1000/E3D5C3/171717?text=Funoon";
 
@@ -52,6 +54,8 @@ export default function ProductDetail() {
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
   const [chartOpen, setChartOpen] = useState(false);
+  const [advisorOpen, setAdvisorOpen] = useState(false);
+  const [tryOnOpen, setTryOnOpen] = useState(false);
   const [section, setSection] = useState("description");
 
   useEffect(() => {
@@ -126,6 +130,14 @@ export default function ProductDetail() {
     setSize(s);
     setQty(1);
   };
+
+  const pickAdvisedSize = (s) => {
+  const v = variantFor(s, color);
+  if (!v || v.stock === 0) return toast.error(`Size ${s} isn't available in ${color}`);
+  pickSize(s);
+  setAdvisorOpen(false);
+  toast.success(`Size ${s} selected`);
+};
 
   const handleAdd = () => {
     if (!selected) return toast.error("Please select a size");
@@ -249,19 +261,19 @@ export default function ProductDetail() {
             {/* AI tools (activated in Steps 7 and 8) */}
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <button
-                onClick={() => toast("AI Size Advisor arrives in Step 7")}
+                onClick={() => setAdvisorOpen(true)}
                 className="flex items-center justify-center gap-2 border border-sand bg-white px-4 py-3 text-xs uppercase tracking-widest transition hover:bg-sand"
               >
                 <Ruler size={16} /> Find my size (AI)
               </button>
-              {product.tryon_enabled && (
-                <button
-                  onClick={() => toast("AI Virtual Try-On arrives in Step 8")}
-                  className="flex items-center justify-center gap-2 border border-sand bg-white px-4 py-3 text-xs uppercase tracking-widest transition hover:bg-sand"
-                >
-                  <Sparkles size={16} /> Try it on me (AI)
-                </button>
-              )}
+             {product.tryon_enabled && product.garment_category === "upper_body" && (
+  <button
+    onClick={() => setTryOnOpen(true)}
+    className="flex items-center justify-center gap-2 border border-sand bg-white px-4 py-3 text-xs uppercase tracking-widest transition hover:bg-sand"
+  >
+    <Sparkles size={16} /> Try it on me (AI)
+  </button>
+)}
             </div>
 
             {/* Quantity + add */}
@@ -348,6 +360,21 @@ export default function ProductDetail() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <SizeAdvisor
+  key={product.id}
+  product={product}
+  open={advisorOpen}
+  onClose={() => setAdvisorOpen(false)}
+  onPickSize={pickAdvisedSize}
+/>
+
+<TryOn
+  key={`tryon-${product.id}`}
+  product={product}
+  open={tryOnOpen}
+  onClose={() => setTryOnOpen(false)}
+/>
     </>
   );
 }
