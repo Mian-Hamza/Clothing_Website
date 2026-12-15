@@ -23,6 +23,9 @@ import Dashboard from "./pages/admin/Dashboard";
 import AdminProducts from "./pages/admin/Products";
 import AdminOrders from "./pages/admin/Orders";
 import OrderSuccess from "./pages/OrderSuccess";
+import ProductForm from "./pages/admin/ProductForm";
+import Categories from "./pages/admin/Categories";
+import Reports from "./pages/admin/Reports";
 
 export default function App() {
   const init = useAuthStore((s) => s.init);
@@ -56,12 +59,16 @@ export default function App() {
 
         {/* Admin dashboard (separate layout, admin only) */}
         <Route path="admin" element={<AdminRoute />}>
-          <Route element={<AdminLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="products" element={<AdminProducts />} />
-            <Route path="orders" element={<AdminOrders />} />
-          </Route>
-        </Route>
+  <Route element={<AdminLayout />}>
+    <Route index element={<Dashboard />} />
+    <Route path="orders" element={<AdminOrders />} />
+    <Route path="products" element={<AdminProducts />} />
+    <Route path="products/new" element={<ProductForm />} />
+    <Route path="products/:id" element={<ProductForm />} />
+    <Route path="categories" element={<Categories />} />
+    <Route path="reports" element={<Reports />} />
+  </Route>
+</Route>
       </Routes>
     </>
   );

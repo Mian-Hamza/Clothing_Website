@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { NavLink, Link, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Link, Outlet, useNavigate, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import toast from "react-hot-toast";
-import { LayoutDashboard, Shirt, ClipboardList, Store, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, Shirt, ClipboardList, Tags, BarChart3, Store, LogOut, Menu, X } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 
 const NAV = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/admin/products", label: "Products", icon: Shirt },
   { to: "/admin/orders", label: "Orders", icon: ClipboardList },
+  { to: "/admin/products", label: "Products", icon: Shirt },
+  { to: "/admin/categories", label: "Categories", icon: Tags },
+  { to: "/admin/reports", label: "Reports", icon: BarChart3 },
 ];
 
 export default function AdminLayout() {
@@ -15,6 +18,7 @@ export default function AdminLayout() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = () => {
     logout();
@@ -87,7 +91,14 @@ export default function AdminLayout() {
         </header>
 
         <main className="flex-1 p-4 sm:p-8">
-          <Outlet />
+          <motion.div
+  key={location.pathname}
+  initial={{ opacity: 0, y: 8 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.25 }}
+>
+  <Outlet />
+</motion.div>
         </main>
       </div>
     </div>
