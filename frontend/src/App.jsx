@@ -1,71 +1,68 @@
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Sparkles, Ruler, ShoppingBag } from "lucide-react";
-import api from "./services/api";
+import { useEffect } from "react";
+import { Routes, Route } from "react-router-dom";
+
+import { useAuthStore } from "./store/authStore";
+
+import ScrollToTop from "./components/ui/ScrollToTop";
+import ProtectedRoute from "./components/ui/ProtectedRoute";
+import AdminRoute from "./components/ui/AdminRoute";
+import MainLayout from "./components/layout/MainLayout";
+import AdminLayout from "./components/layout/AdminLayout";
+
+import Home from "./pages/Home";
+import Shop from "./pages/Shop";
+import ProductDetail from "./pages/ProductDetail";
+import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
+import Account from "./pages/Account";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import NotFound from "./pages/NotFound";
+
+import Dashboard from "./pages/admin/Dashboard";
+import AdminProducts from "./pages/admin/Products";
+import AdminOrders from "./pages/admin/Orders";
+import OrderSuccess from "./pages/OrderSuccess";
 
 export default function App() {
-  const [status, setStatus] = useState("checking...");
+  const init = useAuthStore((s) => s.init);
 
   useEffect(() => {
-    api
-      .get("/health")
-      .then((res) => setStatus(`Backend: ${res.data.status} | DB: ${res.data.database}`))
-      .catch(() => setStatus("Backend not reachable"));
-  }, []);
+    init();
+  }, [init]);
 
   return (
-    <div className="min-h-screen bg-beige">
-      {/* Hero */}
-      <section className="bg-charcoal text-white">
-        <div className="container-page py-28 text-center">
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-sand uppercase tracking-luxe text-xs mb-6"
-          >
-            Welcome to
-          </motion.p>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="font-display text-6xl md:text-8xl tracking-wide"
-          >
-            Funoon
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            className="mt-6 text-white/70 max-w-xl mx-auto"
-          >
-            Timeless elegance, tailored for you.
-          </motion.p>
-          <div className="mt-10 flex justify-center gap-4">
-            <button className="btn-sand">Shop Now</button>
-            <button className="btn-outline !text-white !border-white hover:!bg-white hover:!text-charcoal">
-              Explore
-            </button>
-          </div>
-        </div>
-      </section>
+    <>
+      <ScrollToTop />
+      <Routes>
+        {/* Store */}
+        <Route element={<MainLayout />}>
+          <Route index element={<Home />} />
+          <Route path="shop" element={<Shop />} />
+          <Route path="product/:slug" element={<ProductDetail />} />
+          <Route path="cart" element={<Cart />} />
+          <Route path="login" element={<Login />} />
+          <Route path="register" element={<Register />} />
 
-      {/* Feature teasers */}
-      <section className="container-page py-20 grid gap-8 md:grid-cols-3">
-        {[
-          { icon: ShoppingBag, title: "Curated Collection", text: "Handpicked styles for every occasion." },
-          { icon: Ruler, title: "AI Size Advisor", text: "Tell us your measurements, get your perfect size." },
-          { icon: Sparkles, title: "Virtual Try-On", text: "See how it looks on you before you buy." },
-        ].map(({ icon: Icon, title, text }) => (
-          <div key={title} className="bg-white p-8 shadow-soft text-center">
-            <Icon className="mx-auto text-sand-dark mb-4" size={32} />
-            <h3 className="text-xl mb-2">{title}</h3>
-            <p className="text-charcoal/70 text-sm">{text}</p>
-          </div>
-        ))}
-      </section>
+          {/* Logged-in customers only */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="checkout" element={<Checkout />} />
+            <Route path="account" element={<Account />} />
+            <Route path="order-success/:id" element={<OrderSuccess />} />
+          </Route>
 
-      <p className="text-center pb-10 text-xs text-charcoal/60">{status}</p>
-    </div>
+          <Route path="*" element={<NotFound />} />
+        </Route>
+
+        {/* Admin dashboard (separate layout, admin only) */}
+        <Route path="admin" element={<AdminRoute />}>
+          <Route element={<AdminLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="orders" element={<AdminOrders />} />
+          </Route>
+        </Route>
+      </Routes>
+    </>
   );
 }

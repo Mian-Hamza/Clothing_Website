@@ -39,4 +39,11 @@
   .section-title {
     @apply font-display text-3xl md:text-4xl font-medium;
   }
+    .input {
+    @apply w-full bg-white border border-sand-light px-4 py-3 text-sm text-charcoal
+           placeholder:text-charcoal/40 transition focus:outline-none focus:border-charcoal;
+  }
+  .label {
+    @apply block text-xs uppercase tracking-widest text-charcoal/70 mb-2;
+  }
 }

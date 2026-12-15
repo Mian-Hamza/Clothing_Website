@@ -1,0 +1,353 @@
+﻿import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import toast from "react-hot-toast";
+import { ChevronDown, Ruler, Sparkles, X, Truck } from "lucide-react";
+import api from "../services/api";
+import { useCartStore } from "../store/cartStore";
+import { useUiStore } from "../store/uiStore";
+import { formatPrice } from "../utils/format";
+import { sortSizes } from "../utils/sizes";
+import { MAX_QTY_PER_ITEM } from "../utils/constants";
+import QtySelector from "../components/ui/QtySelector";
+import ProductCard from "../components/ui/ProductCard";
+import Loader from "../components/ui/Loader";
+
+const FALLBACK = "https://placehold.co/800x1000/E3D5C3/171717?text=Funoon";
+
+const CHART_COLS = [
+  ["chest_cm", "Chest"],
+  ["waist_cm", "Waist"],
+  ["hip_cm", "Hip"],
+  ["shoulder_cm", "Shoulder"],
+  ["sleeve_cm", "Sleeve"],
+  ["length_cm", "Length"],
+  ["inseam_cm", "Inseam"],
+];
+
+function Accordion({ title, open, onToggle, children }) {
+  return (
+    <div className="border-b border-sand-light">
+      <button onClick={onToggle} className="flex w-full items-center justify-between py-4 text-left text-xs uppercase tracking-widest">
+        {title}
+        <ChevronDown size={16} className={`transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="pb-5 text-sm leading-relaxed text-charcoal/70">{children}</div>}
+    </div>
+  );
+}
+
+export default function ProductDetail() {
+  const { slug } = useParams();
+  const addItem = useCartStore((s) => s.addItem);
+  const openCart = useUiStore((s) => s.openCart);
+
+  const [product, setProduct] = useState(null);
+  const [related, setRelated] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  const [imgIndex, setImgIndex] = useState(0);
+  const [color, setColor] = useState("");
+  const [size, setSize] = useState("");
+  const [qty, setQty] = useState(1);
+  const [chartOpen, setChartOpen] = useState(false);
+  const [section, setSection] = useState("description");
+
+  useEffect(() => {
+    let ignore = false;
+    setLoading(true);
+    setNotFound(false);
+    setProduct(null);
+    setRelated([]);
+    setImgIndex(0);
+    setSize("");
+    setQty(1);
+
+    api
+      .get(`/products/${slug}`)
+      .then(({ data }) => {
+        if (ignore) return;
+        const p = data.product;
+        setProduct(p);
+        const colors = [...new Set(p.variants.map((v) => v.color))];
+        const inStock = colors.find((c) => p.variants.some((v) => v.color === c && v.stock > 0));
+        setColor(inStock || colors[0] || "");
+
+        if (p.category_slug) {
+          api
+            .get("/products", { params: { category: p.category_slug, limit: 5 } })
+            .then((r) => !ignore && setRelated(r.data.products.filter((x) => x.slug !== p.slug).slice(0, 4)))
+            .catch(() => {});
+        }
+      })
+      .catch((err) => !ignore && err.response?.status === 404 && setNotFound(true))
+      .finally(() => !ignore && setLoading(false));
+
+    return () => {
+      ignore = true;
+    };
+  }, [slug]);
+
+  if (loading) return <Loader />;
+
+  if (notFound || !product) {
+    return (
+      <section className="container-page py-28 text-center">
+        <h1 className="section-title mb-3">Product not found</h1>
+        <p className="mb-8 text-charcoal/60">This item may have been removed or is no longer available.</p>
+        <Link to="/shop" className="btn-primary">Back to shop</Link>
+      </section>
+    );
+  }
+
+  // ----- derived data -----
+  const variants = product.variants;
+  const colors = [...new Set(variants.map((v) => v.color))];
+  const sizes = sortSizes([...new Set(variants.map((v) => v.size))]);
+  const variantFor = (s, c) => variants.find((v) => v.size === s && v.color === c);
+  const selected = size && color ? variantFor(size, color) : null;
+
+  const unitPrice = Number(selected?.price_override ?? product.price);
+  const compare = Number(product.compare_at_price || 0);
+  const onSale = compare > unitPrice;
+  const images = product.images.length ? product.images : [{ url: FALLBACK, alt_text: product.name }];
+
+  const maxQty = selected ? Math.min(MAX_QTY_PER_ITEM, selected.stock) : MAX_QTY_PER_ITEM;
+  const colorTotalStock = variants.filter((v) => v.color === color).reduce((n, v) => n + v.stock, 0);
+  const chartCols = CHART_COLS.filter(([key]) => product.size_chart.some((r) => r[key] != null));
+
+  const pickColor = (c) => {
+    setColor(c);
+    if (size && !variantFor(size, c)) setSize("");
+    setQty(1);
+  };
+  const pickSize = (s) => {
+    setSize(s);
+    setQty(1);
+  };
+
+  const handleAdd = () => {
+    if (!selected) return toast.error("Please select a size");
+    if (selected.stock === 0) return toast.error("This size is sold out");
+    addItem(
+      {
+        variantId: Number(selected.id),
+        productId: Number(product.id),
+        slug: product.slug,
+        name: product.name,
+        image: images[0].url,
+        size,
+        color,
+        price: unitPrice,
+        stock: selected.stock,
+      },
+      qty
+    );
+    toast.success("Added to cart");
+    openCart();
+  };
+
+  return (
+    <>
+      <div className="container-page py-8">
+        {/* Breadcrumb */}
+        <nav className="mb-8 text-xs uppercase tracking-widest text-charcoal/50">
+          <Link to="/" className="hover:text-charcoal">Home</Link> /{" "}
+          <Link to="/shop" className="hover:text-charcoal">Shop</Link> /{" "}
+          {product.category_name && (
+            <>
+              <Link to={`/shop?category=${product.category_slug}`} className="hover:text-charcoal">{product.category_name}</Link> /{" "}
+            </>
+          )}
+          <span className="text-charcoal">{product.name}</span>
+        </nav>
+
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          {/* GALLERY */}
+          <div>
+            <div className="aspect-[4/5] overflow-hidden bg-sand-light">
+              <img src={images[imgIndex]?.url} alt={images[imgIndex]?.alt_text || product.name}
+                className="h-full w-full object-cover" />
+            </div>
+            {images.length > 1 && (
+              <div className="mt-4 grid grid-cols-5 gap-3">
+                {images.map((img, i) => (
+                  <button key={img.id ?? i} onClick={() => setImgIndex(i)}
+                    className={`aspect-[4/5] overflow-hidden border-2 transition ${i === imgIndex ? "border-charcoal" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                    <img src={img.url} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* INFO */}
+          <div className="lg:sticky lg:top-32 lg:self-start">
+            {product.category_name && (
+              <p className="text-xs uppercase tracking-luxe text-sand-dark">{product.category_name}</p>
+            )}
+            <h1 className="mt-2 font-display text-4xl md:text-5xl">{product.name}</h1>
+
+            <p className="mt-4 text-2xl">
+              {formatPrice(unitPrice)}
+              {onSale && <span className="ml-3 text-lg text-charcoal/40 line-through">{formatPrice(compare)}</span>}
+            </p>
+
+            {/* Color */}
+            {colors.length > 0 && !(colors.length === 1 && colors[0] === "Default") && (
+              <div className="mt-8">
+                <p className="label">Color: <span className="normal-case tracking-normal text-charcoal">{color}</span></p>
+                <div className="flex flex-wrap gap-2">
+                  {colors.map((c) => (
+                    <button key={c} onClick={() => pickColor(c)}
+                      className={`border px-4 py-2 text-sm transition ${
+                        c === color ? "border-charcoal bg-charcoal text-white" : "border-sand-light bg-white hover:border-charcoal"
+                      }`}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Size */}
+            <div className="mt-6">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="label !mb-0">Size</p>
+                {product.size_chart.length > 0 && (
+                  <button onClick={() => setChartOpen(true)}
+                    className="flex items-center gap-1 text-xs uppercase tracking-widest underline underline-offset-4">
+                    <Ruler size={14} /> Size chart
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {sizes.map((s) => {
+                  const v = variantFor(s, color);
+                  const available = v && v.stock > 0;
+                  return (
+                    <button key={s} disabled={!available} onClick={() => pickSize(s)}
+                      className={`h-12 min-w-12 border px-4 text-sm transition ${
+                        size === s
+                          ? "border-charcoal bg-charcoal text-white"
+                          : available
+                          ? "border-sand-light bg-white hover:border-charcoal"
+                          : "cursor-not-allowed border-sand-light bg-transparent text-charcoal/30 line-through"
+                      }`}>
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
+              {selected && selected.stock > 0 && selected.stock <= 5 && (
+                <p className="mt-3 text-xs text-red-700">Only {selected.stock} left in this size</p>
+              )}
+              {colorTotalStock === 0 && <p className="mt-3 text-sm text-red-700">This color is currently sold out.</p>}
+            </div>
+
+            {/* AI tools (activated in Steps 7 and 8) */}
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <button
+                onClick={() => toast("AI Size Advisor arrives in Step 7")}
+                className="flex items-center justify-center gap-2 border border-sand bg-white px-4 py-3 text-xs uppercase tracking-widest transition hover:bg-sand"
+              >
+                <Ruler size={16} /> Find my size (AI)
+              </button>
+              {product.tryon_enabled && (
+                <button
+                  onClick={() => toast("AI Virtual Try-On arrives in Step 8")}
+                  className="flex items-center justify-center gap-2 border border-sand bg-white px-4 py-3 text-xs uppercase tracking-widest transition hover:bg-sand"
+                >
+                  <Sparkles size={16} /> Try it on me (AI)
+                </button>
+              )}
+            </div>
+
+            {/* Quantity + add */}
+            <div className="mt-8 flex gap-3">
+              <QtySelector value={qty} max={maxQty} onChange={setQty} />
+              <button onClick={handleAdd} disabled={colorTotalStock === 0} className="btn-primary flex-1 disabled:opacity-50">
+                {colorTotalStock === 0 ? "Sold out" : selected ? "Add to cart" : "Select a size"}
+              </button>
+            </div>
+
+            <p className="mt-4 flex items-center gap-2 text-xs text-charcoal/60">
+              <Truck size={14} /> Free shipping over Rs. 10,000 · Cash on delivery available
+            </p>
+
+            {/* Details */}
+            <div className="mt-10 border-t border-sand-light">
+              <Accordion title="Description" open={section === "description"}
+                onToggle={() => setSection(section === "description" ? "" : "description")}>
+                {product.description || "No description available."}
+              </Accordion>
+              <Accordion title="Fabric & Fit" open={section === "details"}
+                onToggle={() => setSection(section === "details" ? "" : "details")}>
+                <ul className="space-y-1">
+                  {product.fabric && <li><span className="text-charcoal">Fabric:</span> {product.fabric}</li>}
+                  <li className="capitalize"><span className="text-charcoal">Fit:</span> {product.fit_type}</li>
+                  {selected?.sku && <li><span className="text-charcoal">SKU:</span> {selected.sku}</li>}
+                </ul>
+              </Accordion>
+              <Accordion title="Shipping & Returns" open={section === "shipping"}
+                onToggle={() => setSection(section === "shipping" ? "" : "shipping")}>
+                Orders are delivered across Pakistan. Shipping is Rs. 250, and free above Rs. 10,000.
+                Pay in cash when your parcel arrives. If the fit isn't right, contact us for an exchange.
+              </Accordion>
+            </div>
+          </div>
+        </div>
+
+        {/* RELATED */}
+        {related.length > 0 && (
+          <section className="mt-24">
+            <h2 className="section-title mb-10 text-center">You may also like</h2>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+              {related.map((p) => <ProductCard key={p.id} product={p} />)}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* SIZE CHART MODAL */}
+      <AnimatePresence>
+        {chartOpen && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/60 p-4"
+            onClick={() => setChartOpen(false)}>
+            <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }}
+              className="max-h-[90vh] w-full max-w-2xl overflow-auto bg-beige p-6 sm:p-8"
+              onClick={(e) => e.stopPropagation()}>
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="font-display text-2xl">Size chart</h3>
+                <button onClick={() => setChartOpen(false)} aria-label="Close"><X size={22} /></button>
+              </div>
+              <p className="mb-6 text-sm text-charcoal/60">Body measurements in centimetres (cm).</p>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[420px] bg-white text-sm">
+                  <thead>
+                    <tr className="bg-charcoal text-left text-xs uppercase tracking-widest text-white">
+                      <th className="px-4 py-3">Size</th>
+                      {chartCols.map(([, label]) => <th key={label} className="px-4 py-3">{label}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {product.size_chart.map((row) => (
+                      <tr key={row.size_label} className="border-b border-sand-light">
+                        <td className="px-4 py-3 font-medium">{row.size_label}</td>
+                        {chartCols.map(([key]) => (
+                          <td key={key} className="px-4 py-3">{row[key] != null ? Number(row[key]) : "–"}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
