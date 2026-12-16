@@ -19,6 +19,7 @@
   "dependencies": {
     "@gradio/client": "^1.19.1",
     "@supabase/supabase-js": "^2.120.1",
+    "@vercel/functions": "^4.0.1",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",

@@ -1,3 +1,6 @@
+import os from "os";
+import { waitUntil } from "@vercel/functions";
+
 import fs from "fs";
 import fsp from "fs/promises";
 import path from "path";
@@ -8,11 +11,13 @@ import { Client, handle_file } from "@gradio/client";
 import { query } from "../config/db.js";
 import { savePrivate, deletePrivate } from "./storage.service.js";
 
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..", "..");
 const UPLOADS_DIR = path.join(ROOT, "uploads");
-export const PEOPLE_DIR = path.join(ROOT, "storage", "tryon", "people");
-export const RESULTS_DIR = path.join(ROOT, "storage", "tryon", "results");
+const TEMP_ROOT = process.env.VERCEL ? os.tmpdir() : path.join(ROOT, "storage");
+export const PEOPLE_DIR = path.join(TEMP_ROOT, "tryon", "people");
+export const RESULTS_DIR = path.join(TEMP_ROOT, "tryon", "results");
 fs.mkdirSync(PEOPLE_DIR, { recursive: true });
 fs.mkdirSync(RESULTS_DIR, { recursive: true });
 
@@ -162,8 +167,8 @@ const processJob = async (jobId) => {
 let chain = Promise.resolve();
 export const enqueueTryOn = (jobId) => {
   chain = chain.then(() => processJob(jobId)).catch(() => {});
+  if (process.env.VERCEL) waitUntil(chain);
 };
-
 // ---------- housekeeping ----------
 const cleanup = async () => {
   const { rows } = await query(

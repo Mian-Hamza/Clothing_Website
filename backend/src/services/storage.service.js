@@ -9,8 +9,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..", "..");
 const LOCAL_PUBLIC = path.join(ROOT, "uploads", "products");
 const LOCAL_PRIVATE = path.join(ROOT, "storage", "tryon", "results");
-fs.mkdirSync(LOCAL_PUBLIC, { recursive: true });
-fs.mkdirSync(LOCAL_PRIVATE, { recursive: true });
+if (!process.env.VERCEL) {
+  fs.mkdirSync(LOCAL_PUBLIC, { recursive: true });
+  fs.mkdirSync(LOCAL_PRIVATE, { recursive: true });
+}
 
 const PUBLIC_BUCKET = process.env.SUPABASE_PUBLIC_BUCKET || "products";
 const PRIVATE_BUCKET = process.env.SUPABASE_PRIVATE_BUCKET || "tryon";
