@@ -92,9 +92,9 @@ const seed = async () => {
     }
     console.log("Categories ready");
 
-    // ----- Sample products (only if table is empty) -----
+    // ----- Sample products (only if table is empty and not disabled) -----
     const { rows: countRows } = await client.query("SELECT COUNT(*)::int AS n FROM products");
-    if (countRows[0].n === 0) {
+    if (countRows[0].n === 0 && process.env.SEED_SAMPLE_PRODUCTS !== "false") {
       for (const p of sampleProducts) {
         const { rows } = await client.query(
           `INSERT INTO products
@@ -141,7 +141,7 @@ const seed = async () => {
       }
       console.log("Sample products ready");
     } else {
-      console.log("Products already exist, skipping sample products");
+      console.log("Skipping sample products (already exist or disabled)");
     }
 
     await client.query("COMMIT");
@@ -156,4 +156,7 @@ const seed = async () => {
   }
 };
 
-seed().catch(() => process.exit(1));
+seed().catch((err) => {
+  console.error("Seed failed:", err.message || err);
+  process.exit(1);
+});

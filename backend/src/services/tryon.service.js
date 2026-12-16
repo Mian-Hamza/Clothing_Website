@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import sharp from "sharp";
 import { Client, handle_file } from "@gradio/client";
 import { query } from "../config/db.js";
+import { savePrivate, deletePrivate } from "./storage.service.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..", "..");
@@ -139,7 +140,7 @@ const processJob = async (jobId) => {
     const finalBuf = await sharp(raw).jpeg({ quality: 90 }).toBuffer();
 
     const filename = `${jobId}-${crypto.randomBytes(6).toString("hex")}.jpg`;
-    await fsp.writeFile(path.join(RESULTS_DIR, filename), finalBuf);
+        await savePrivate(filename, finalBuf, "image/jpeg");
     await query(
       "UPDATE tryon_requests SET status = 'completed', result_image_url = $1, error_message = NULL WHERE id = $2",
       [filename, jobId]
@@ -171,7 +172,7 @@ const cleanup = async () => {
         AND created_at < NOW() - INTERVAL '${RESULT_KEEP_DAYS} days'`
   );
   for (const r of rows) {
-    await fsp.unlink(path.join(RESULTS_DIR, path.basename(r.result_image_url))).catch(() => {});
+        await deletePrivate(r.result_image_url).catch(() => {});
     await query("UPDATE tryon_requests SET result_image_url = NULL WHERE id = $1", [r.id]);
   }
   // Leftover original photos (for example after a crash)

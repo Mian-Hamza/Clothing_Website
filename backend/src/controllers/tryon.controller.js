@@ -6,9 +6,9 @@ import { query } from "../config/db.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { HttpError } from "../utils/HttpError.js";
 import { parseId } from "../utils/helpers.js";
+import { readPrivate } from "../services/storage.service.js";
 import {
   PEOPLE_DIR,
-  RESULTS_DIR,
   PROVIDER_NAME,
   isPlaceholderImage,
   enqueueTryOn,
@@ -105,6 +105,12 @@ export const getTryOn = asyncHandler(async (req, res) => {
 export const getTryOnImage = asyncHandler(async (req, res) => {
   const job = await loadOwnJob(req);
   if (!job.result_image_url) throw new HttpError(404, "This preview is no longer available");
-  res.set("Cache-Control", "private, max-age=3600");
-  res.sendFile(path.join(RESULTS_DIR, path.basename(job.result_image_url)));
+  let buffer;
+  try {
+    buffer = await readPrivate(job.result_image_url);
+  } catch {
+    throw new HttpError(404, "This preview is no longer available");
+  }
+  res.set({ "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" });
+  res.send(buffer);
 });

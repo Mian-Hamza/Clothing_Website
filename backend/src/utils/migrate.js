@@ -51,4 +51,7 @@ const run = async () => {
   }
 };
 
-run().catch(() => process.exit(1));
+run().catch((err) => {
+  console.error("Migration failed:", err.message || err);
+  process.exit(1);
+});
