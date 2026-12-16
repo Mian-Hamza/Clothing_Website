@@ -3,7 +3,7 @@ import axios from "axios";
 export const TOKEN_KEY = "funoon_token";
 
 const api = axios.create({
-  baseURL: "/api",
+  baseURL: `${(import.meta.env.VITE_API_URL || "").replace(/\/$/, "")}/api`,
   withCredentials: true,
 });
 

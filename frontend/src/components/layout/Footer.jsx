@@ -15,6 +15,7 @@ const helpLinks = [
   { to: "/account", label: "My Account" },
   { to: "/shop", label: "Size Guide" },
   { to: "/shop", label: "Shipping & Returns" },
+    { to: "/privacy", label: "Privacy Policy" },
 ];
 
 export default function Footer() {
