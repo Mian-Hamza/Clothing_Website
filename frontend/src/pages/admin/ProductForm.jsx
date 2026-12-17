@@ -32,7 +32,7 @@ const fromApi = (p) => ({
   is_active: p.is_active,
   is_featured: p.is_featured,
   tryon_enabled: p.tryon_enabled,
-  images: p.images.map((i) => ({ url: i.url })),
+    images: p.images.map((i) => ({ url: i.url, color: i.color || "" })),
   variants: p.variants.map((v) => ({ size: v.size, color: v.color, stock: String(v.stock), price_override: v.price_override != null ? str(v.price_override) : "" })),
   size_chart: p.size_chart.map((r) => ({ size_label: r.size_label, ...Object.fromEntries(CHART_KEYS.map((k) => [k, str(r[k])])) })),
 });
@@ -49,7 +49,7 @@ const toApi = (f) => ({
   is_active: f.is_active,
   is_featured: f.is_featured,
   tryon_enabled: f.tryon_enabled,
-  images: f.images.map((im, i) => ({ url: im.url, alt_text: f.name.trim(), is_primary: i === 0 })),
+    images: f.images.map((im, i) => ({ url: im.url, color: im.color || null, alt_text: f.name.trim(), is_primary: i === 0 })),
   variants: f.variants.map((v) => ({
     size: v.size.trim(), color: v.color.trim() || "Default", stock: Number(v.stock || 0), price_override: num(v.price_override),
   })),
@@ -158,8 +158,12 @@ export default function ProductForm() {
           </Card>
 
           <Card title="Images">
-            <ImageUploader value={form.images} onChange={(v) => field("images", v)} />
-          </Card>
+  <ImageUploader
+    value={form.images}
+    onChange={(v) => field("images", v)}
+    colors={[...new Set(form.variants.map((v) => v.color.trim()).filter((c) => c && c !== "Default"))]}
+  />
+</Card>
 
           <Card title="Sizes, colours and stock">
             <VariantsEditor variants={form.variants} onChange={(v) => field("variants", v)} />

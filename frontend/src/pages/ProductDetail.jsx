@@ -14,6 +14,7 @@ import ProductCard from "../components/ui/ProductCard";
 import Loader from "../components/ui/Loader";
 import SizeAdvisor from "../components/ai/SizeAdvisor";
 import TryOn from "../components/ai/TryOn";
+import ProductGallery from "../components/ui/ProductGallery";
 
 const FALLBACK = "https://placehold.co/800x1000/E3D5C3/171717?text=Funoon";
 
@@ -49,7 +50,7 @@ export default function ProductDetail() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
-  const [imgIndex, setImgIndex] = useState(0);
+  
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
@@ -64,7 +65,6 @@ export default function ProductDetail() {
     setNotFound(false);
     setProduct(null);
     setRelated([]);
-    setImgIndex(0);
     setSize("");
     setQty(1);
 
@@ -115,7 +115,16 @@ export default function ProductDetail() {
   const unitPrice = Number(selected?.price_override ?? product.price);
   const compare = Number(product.compare_at_price || 0);
   const onSale = compare > unitPrice;
-  const images = product.images.length ? product.images : [{ url: FALLBACK, alt_text: product.name }];
+  const allImages = product.images.length ? product.images : [{ url: FALLBACK, alt_text: product.name }];
+const sameColor = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+const colorImages = allImages.filter((i) => i.color && sameColor(i.color, color));
+const sharedImages = allImages.filter((i) => !i.color);
+// Photos of the chosen colour first, then shared photos. If none are tagged, show everything.
+const images = colorImages.length
+  ? [...colorImages, ...sharedImages]
+  : sharedImages.length
+  ? sharedImages
+  : allImages;
 
   const maxQty = selected ? Math.min(MAX_QTY_PER_ITEM, selected.stock) : MAX_QTY_PER_ITEM;
   const colorTotalStock = variants.filter((v) => v.color === color).reduce((n, v) => n + v.stock, 0);
@@ -177,22 +186,7 @@ export default function ProductDetail() {
 
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           {/* GALLERY */}
-          <div>
-            <div className="aspect-[4/5] overflow-hidden bg-sand-light">
-              <img src={images[imgIndex]?.url} alt={images[imgIndex]?.alt_text || product.name}
-                className="h-full w-full object-cover" />
-            </div>
-            {images.length > 1 && (
-              <div className="mt-4 grid grid-cols-5 gap-3">
-                {images.map((img, i) => (
-                  <button key={img.id ?? i} onClick={() => setImgIndex(i)}
-                    className={`aspect-[4/5] overflow-hidden border-2 transition ${i === imgIndex ? "border-charcoal" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                    <img src={img.url} alt="" className="h-full w-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+<ProductGallery key={`${product.id}-${color}`} images={images} name={product.name} />
 
           {/* INFO */}
           <div className="lg:sticky lg:top-32 lg:self-start">
