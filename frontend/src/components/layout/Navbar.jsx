@@ -4,8 +4,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import toast from "react-hot-toast";
 import {
   Search, ShoppingBag, User, X, LogOut, Package, LayoutDashboard,
-  ArrowUpRight, Sparkles, Phone, Mail, Instagram, Facebook,
+  ArrowUpRight, Sparkles, Phone, Mail,
 } from "lucide-react";
+import { FaInstagram, FaFacebookF } from "react-icons/fa";
 import { useAuthStore } from "../../store/authStore";
 import { useCartStore, selectCartCount } from "../../store/cartStore";
 import { useUiStore } from "../../store/uiStore";
@@ -393,8 +394,8 @@ export default function Navbar() {
                       <p className="flex items-center gap-2"><Mail size={13} className="text-sand-dark" /> hello@funoon.com</p>
                     </div>
                     <div className="mt-4 flex items-center gap-4 text-charcoal/60">
-                      <a href="#" aria-label="Instagram" className="transition hover:text-sand-dark"><Instagram size={18} /></a>
-                      <a href="#" aria-label="Facebook" className="transition hover:text-sand-dark"><Facebook size={18} /></a>
+                      <a href="#" aria-label="Instagram" className="transition hover:text-sand-dark"><FaInstagram size={18} /></a>
+<a href="#" aria-label="Facebook" className="transition hover:text-sand-dark"><FaFacebookF size={18} /></a>
                     </div>
                   </motion.div>
                 </div>
