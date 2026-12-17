@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { LayoutDashboard, Shirt, ClipboardList, Tags, BarChart3, Store, LogOut, Menu, X } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
+import SoundToggle from "../ui/SoundToggle";
 
 const NAV = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -80,6 +81,7 @@ export default function AdminLayout() {
           </button>
           <p className="hidden text-sm text-charcoal/60 lg:block">Admin Dashboard</p>
           <div className="flex items-center gap-3">
+            <SoundToggle />
             <div className="text-right">
               <p className="text-sm font-medium leading-tight">{user?.full_name}</p>
               <p className="text-xs text-charcoal/50">Administrator</p>

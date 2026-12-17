@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import toast from "react-hot-toast";
 import {
   Search, ShoppingBag, User, X, LogOut, Package, LayoutDashboard,
-  ArrowUpRight, Sparkles, Phone, Mail,
+  ArrowUpRight, Sparkles, Phone, Mail, ChevronDown, ChevronRight,
 } from "lucide-react";
 import { FaInstagram, FaFacebookF } from "react-icons/fa";
 import { useAuthStore } from "../../store/authStore";
@@ -45,6 +45,29 @@ const itemVariants = {
   closed: { opacity: 0, x: -20 },
   open: { opacity: 1, x: 0, transition: { duration: 0.35, ease: "easeOut" } },
 };
+
+const MenuLink = ({ to, icon: Icon, title, note, accent }) => (
+  <Link
+    to={to}
+    className="group/item flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors duration-200 hover:bg-beige"
+  >
+    <span
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sand-dark transition-colors duration-200 group-hover/item:bg-charcoal group-hover/item:text-sand ${
+        accent ? "bg-sand/30" : "bg-beige"
+      }`}
+    >
+      <Icon size={17} />
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-sm leading-tight">{title}</span>
+      <span className="block text-xs text-charcoal/50">{note}</span>
+    </span>
+    <ChevronRight
+      size={16}
+      className="-translate-x-1 text-charcoal/30 opacity-0 transition-all duration-200 group-hover/item:translate-x-0 group-hover/item:opacity-100"
+    />
+  </Link>
+);
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -166,42 +189,69 @@ export default function Navbar() {
               {searchOpen ? <X size={20} /> : <Search size={20} />}
             </button>
 
-            {/* Account (desktop) */}
-            {user ? (
-              <div className="group relative hidden sm:block">
-                <button className="flex items-center gap-2 p-2 transition hover:text-sand-dark" aria-label="Account">
-                  <User size={20} />
-                  <span className="hidden text-xs uppercase tracking-widest xl:inline">{firstName}</span>
-                </button>
-                <div className="invisible absolute right-0 top-full pt-2 opacity-0 transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                  <div className="w-56 border border-sand-light bg-white py-2 text-sm shadow-soft">
-                    <p className="truncate px-4 py-2 text-xs text-charcoal/50">{user.email}</p>
-                    <Link to="/account" className="flex items-center gap-3 px-4 py-2.5 hover:bg-beige">
-                      <User size={16} /> My Account
-                    </Link>
-                    <Link to="/account?tab=orders" className="flex items-center gap-3 px-4 py-2.5 hover:bg-beige">
-                      <Package size={16} /> My Orders
-                    </Link>
-                    {user.role === "admin" && (
-                      <Link to="/admin" className="flex items-center gap-3 px-4 py-2.5 text-sand-dark hover:bg-beige">
-                        <LayoutDashboard size={16} /> Admin Dashboard
-                      </Link>
-                    )}
-                    <button
-                      onClick={handleLogout}
-                      className="group/logout mt-1 flex w-full items-center gap-3 border-t border-sand-light px-4 py-2.5 transition-colors duration-200 hover:bg-red-50 hover:text-red-600"
-                    >
-                      <LogOut size={16} className="transition-transform duration-200 group-hover/logout:translate-x-0.5" />
-                      Log out
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <Link to="/login" className="hidden p-2 transition hover:text-sand-dark sm:block" aria-label="Log in">
-                <User size={20} />
-              </Link>
-            )}
+           {/* Account (desktop) */}
+{user ? (
+  <div className="group relative hidden sm:block">
+    <button
+      className="flex items-center gap-2 rounded-full p-2 transition hover:text-sand-dark group-hover:text-sand-dark"
+      aria-label="Account"
+      aria-haspopup="menu"
+    >
+      <User size={20} />
+      <span className="hidden text-xs uppercase tracking-widest xl:inline">{firstName}</span>
+      <ChevronDown size={14} className="hidden transition-transform duration-300 group-hover:rotate-180 xl:block" />
+    </button>
+
+    <div className="pointer-events-none invisible absolute right-0 top-full origin-top-right translate-y-2 scale-95 pt-3 opacity-0 transition-all duration-200 ease-out group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:scale-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:visible group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100">
+      <div className="relative w-72 rounded-2xl border border-sand-light bg-white shadow-[0_24px_60px_-20px_rgba(23,23,23,0.35)]">
+        {/* pointer notch */}
+        <span className="absolute -top-1.5 right-6 h-3 w-3 rotate-45 border-l border-t border-sand-light bg-beige" />
+
+        {/* profile */}
+        <div className="flex items-center gap-3 rounded-t-2xl bg-beige px-5 py-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-charcoal font-display text-lg text-sand ring-2 ring-sand/40">
+            {user.full_name?.[0]?.toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <p className="truncate font-display text-lg leading-tight">{user.full_name}</p>
+              {user.role === "admin" && (
+                <span className="rounded-full bg-sand/40 px-2 py-0.5 text-[9px] uppercase tracking-widest text-sand-dark">Admin</span>
+              )}
+            </div>
+            <p className="truncate text-xs text-charcoal/50">{user.email}</p>
+          </div>
+        </div>
+
+        {/* links */}
+        <div className="space-y-0.5 p-2">
+          <MenuLink to="/account" icon={User} title="My Account" note="Profile & measurements" />
+          <MenuLink to="/account?tab=orders" icon={Package} title="My Orders" note="Track your purchases" />
+          {user.role === "admin" && (
+            <MenuLink to="/admin" icon={LayoutDashboard} title="Admin Dashboard" note="Manage your store" accent />
+          )}
+        </div>
+
+        {/* log out */}
+        <div className="border-t border-sand-light p-2">
+          <button
+            onClick={handleLogout}
+            className="group/logout flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-200 hover:bg-red-50 hover:text-red-600"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-beige text-charcoal/70 transition-colors duration-200 group-hover/logout:bg-red-100 group-hover/logout:text-red-600">
+              <LogOut size={17} className="transition-transform duration-200 group-hover/logout:translate-x-0.5" />
+            </span>
+            <span className="text-sm">Log out</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+) : (
+  <Link to="/login" className="hidden p-2 transition hover:text-sand-dark sm:block" aria-label="Log in">
+    <User size={20} />
+  </Link>
+)}
 
             {/* Cart */}
             <button onClick={handleCart} className="relative p-2 transition hover:text-sand-dark" aria-label="Open cart">

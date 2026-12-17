@@ -8,6 +8,8 @@ import { useUiStore } from "../../store/uiStore";
 import { formatPrice } from "../../utils/format";
 import { FREE_SHIPPING_ABOVE } from "../../utils/constants";
 import TrashButton from "../ui/TrashButton";
+import { playCelebration } from "../../utils/sounds";
+import SoundToggle from "../ui/SoundToggle";
 
 // ---------- party poppers ----------
 const COLORS = ["#C6AD91", "#A88F72", "#E3D5C3", "#171717", "#D8C3A5"];
@@ -20,6 +22,7 @@ const popper = (x, y, angle) => {
 
 // Two poppers from the bottom corners of the drawer, shooting inwards, then a second smaller round
 const celebrate = (drawerEl) => {
+  playCelebration();
   const r = drawerEl?.getBoundingClientRect();
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -95,13 +98,16 @@ export default function CartDrawer() {
           >
             <div className="flex items-center justify-between border-b border-sand-light px-6 py-5">
               <h2 className="font-display text-2xl">Your Cart</h2>
-              <button
-                onClick={closeCart}
-                aria-label="Close cart"
-                className="rounded-full p-1.5 transition hover:rotate-90 hover:bg-sand-light"
-              >
-                <X size={22} />
-              </button>
+              <div className="flex items-center gap-1">
+                <SoundToggle />
+                <button
+                  onClick={closeCart}
+                  aria-label="Close cart"
+                  className="rounded-full p-1.5 transition hover:rotate-90 hover:bg-sand-light"
+                >
+                  <X size={22} />
+                </button>
+              </div>
             </div>
 
             {items.length === 0 ? (

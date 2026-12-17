@@ -1,10 +1,12 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil} from "lucide-react";
 import api, { getErrorMessage } from "../../services/api";
 import useApi from "../../hooks/useApi";
 import { PageHeader, Skeleton, Toggle, Modal, ConfirmDialog } from "../../components/admin/AdminUI";
 import ImageUploader from "../../components/admin/ImageUploader";
+import { TrashIcon } from "../../components/ui/TrashButton";
+import { playTrash } from "../../utils/sounds";
 
 const BLANK = { name: "", description: "", images: [] };
 
@@ -53,6 +55,7 @@ export default function Categories() {
     try {
       await api.delete(`/categories/${deleting.id}`);
       toast.success("Category deleted");
+      playTrash();
       setDeleting(null);
       reload();
     } catch (err) {
@@ -91,9 +94,12 @@ export default function Categories() {
                 <button onClick={() => openEdit(c)} className="flex items-center gap-2 border border-charcoal px-4 py-2 text-xs uppercase tracking-widest transition hover:bg-charcoal hover:text-white">
                   <Pencil size={14} /> Edit
                 </button>
-                <button onClick={() => setDeleting(c)} className="flex items-center gap-2 px-3 py-2 text-xs uppercase tracking-widest text-charcoal/60 hover:text-red-700">
-                  <Trash2 size={14} /> Delete
-                </button>
+                <button
+  onClick={() => setDeleting(c)}
+  className="trash-btn flex items-center gap-2 rounded-full px-3 py-2 text-xs uppercase tracking-widest text-charcoal/60 transition-colors duration-200 hover:bg-red-50 hover:text-red-600"
+>
+  <TrashIcon size={14} /> Delete
+</button>
               </div>
             </div>
           </div>

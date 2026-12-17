@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import toast from "react-hot-toast";
-import { Upload, Star, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { Upload, Star, ChevronLeft, ChevronRight} from "lucide-react";
 import api, { getErrorMessage } from "../../services/api";
+import TrashButton from "../ui/TrashButton";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -73,7 +74,7 @@ export default function ImageUploader({ value, onChange, max = 8, colors = [] })
                     </div>
                     <div className="flex">
                       {i !== 0 && <button type="button" className={iconBtn} onClick={() => move(i, 0)} aria-label="Make main"><Star size={15} /></button>}
-                      <button type="button" className={iconBtn} onClick={() => onChange(value.filter((_, n) => n !== i))} aria-label="Remove"><Trash2 size={15} /></button>
+                      <TrashButton tone="dark" box="h-7 w-7" size={15} label="Remove image" onClick={() => onChange(value.filter((_, n) => n !== i))} />
                     </div>
                   </div>
                 </div>

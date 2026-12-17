@@ -1,13 +1,15 @@
 ﻿import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Plus, Search, Pencil, Trash2, ExternalLink } from "lucide-react";
+import { Plus, Search, Pencil, ExternalLink } from "lucide-react";
 import api, { getErrorMessage } from "../../services/api";
 import useApi from "../../hooks/useApi";
 import useDebounce from "../../hooks/useDebounce";
 import { formatPrice } from "../../utils/format";
 import { PageHeader, Skeleton, Toggle, ConfirmDialog } from "../../components/admin/AdminUI";
 import Pagination from "../../components/ui/Pagination";
+import TrashButton from "../../components/ui/TrashButton";
+import { playTrash } from "../../utils/sounds";
 
 export default function AdminProducts() {
   const [params, setParams] = useSearchParams();
@@ -52,6 +54,7 @@ export default function AdminProducts() {
     try {
       await api.delete(`/admin/products/${deleting.id}`);
       toast.success("Product deleted");
+      playTrash();
       setDeleting(null);
       list.reload();
     } catch (err) {
@@ -136,7 +139,7 @@ export default function AdminProducts() {
                   <div className="flex items-center justify-end gap-1">
                     <Link to={`/product/${p.slug}`} target="_blank" aria-label="View in store" className="p-2 text-charcoal/50 hover:text-charcoal"><ExternalLink size={16} /></Link>
                     <Link to={`/admin/products/${p.id}`} aria-label="Edit" className="p-2 text-charcoal/50 hover:text-charcoal"><Pencil size={16} /></Link>
-                    <button onClick={() => setDeleting(p)} aria-label="Delete" className="p-2 text-charcoal/50 hover:text-red-700"><Trash2 size={16} /></button>
+                    <TrashButton sound={false} size={16} label={`Delete ${p.name}`} onClick={() => setDeleting(p)} />
                   </div>
                 </td>
               </tr>

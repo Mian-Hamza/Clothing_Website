@@ -1,6 +1,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
+import TrashButton from "../ui/TrashButton";
 
 const SIZE_CHOICES = ["XS", "S", "M", "L", "XL", "XXL"];
 const ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
@@ -99,7 +100,7 @@ export default function VariantsEditor({ variants, onChange }) {
                   <td className="py-2 pr-3"><input type="number" min="0" value={v.stock} onChange={(e) => update(i, { stock: e.target.value })} className="input !w-24 !px-3 !py-2" /></td>
                   <td className="py-2 pr-3"><input type="number" min="0" value={v.price_override} placeholder="Same as product" onChange={(e) => update(i, { price_override: e.target.value })} className="input !w-36 !px-3 !py-2" /></td>
                   <td className="py-2 text-right">
-                    <button type="button" onClick={() => onChange(variants.filter((_, n) => n !== i))} aria-label="Remove variant" className="p-2 text-charcoal/50 hover:text-red-700"><Trash2 size={16} /></button>
+                    <TrashButton size={16} label="Remove variant" onClick={() => onChange(variants.filter((_, n) => n !== i))} />
                   </td>
                 </tr>
               ))}

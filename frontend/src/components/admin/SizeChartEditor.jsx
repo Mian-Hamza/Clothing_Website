@@ -1,5 +1,6 @@
 import toast from "react-hot-toast";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus} from "lucide-react";
+import TrashButton from "../ui/TrashButton";
 
 const COLS = [
   ["chest_cm", "Chest"], ["waist_cm", "Waist"], ["hip_cm", "Hip"], ["shoulder_cm", "Shoulder"],
@@ -78,7 +79,7 @@ export default function SizeChartEditor({ rows, onChange, variantSizes }) {
                     </td>
                   ))}
                   <td className="py-2 text-right">
-                    <button type="button" onClick={() => onChange(rows.filter((_, n) => n !== i))} aria-label="Remove row" className="p-2 text-charcoal/50 hover:text-red-700"><Trash2 size={16} /></button>
+                    <TrashButton size={16} label="Remove row" onClick={() => onChange(rows.filter((_, n) => n !== i))} />
                   </td>
                 </tr>
               ))}

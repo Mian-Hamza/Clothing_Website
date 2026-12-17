@@ -81,7 +81,11 @@ export default function Footer() {
 
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-6 text-xs text-white/40 sm:flex-row">
-          <p>© {new Date().getFullYear()} Funoon. All rights reserved.</p>
+          <p className="flex items-center gap-1.5">
+  <span>© {new Date().getFullYear()}</span>
+  <img src="/funoon-logo-white.png" alt="Funoon" className="h-4 w-auto opacity-60" />
+  <span>All rights reserved.</span>
+</p>
           <p>Cash on delivery available across Pakistan</p>
         </div>
       </div>
