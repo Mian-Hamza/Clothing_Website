@@ -156,10 +156,10 @@ export default function Navbar() {
           </div>
 
           {/* Logo */}
-          <Link to="/" className="font-display text-2xl uppercase tracking-luxe md:text-3xl">
-            Funoon
-          </Link>
-
+         {/* Logo */}
+<Link to="/" aria-label="Funoon home" className="shrink-0">
+  <img src="/funoon-logo-black.png" alt="Funoon" className="h-8 w-auto md:h-10" />
+</Link>
           {/* Right */}
           <div className="flex flex-1 items-center justify-end gap-1 sm:gap-3">
             <button onClick={toggleSearch} className="p-2 transition hover:text-sand-dark" aria-label="Search">

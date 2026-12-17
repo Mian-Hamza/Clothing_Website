@@ -29,7 +29,7 @@ export default function Footer() {
     <footer className="bg-charcoal text-white">
       <div className="container-page grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="font-display text-3xl tracking-luxe uppercase">Funoon</p>
+          <img src="/funoon-logo-white.png" alt="Funoon" className="h-12 w-auto" />
           <p className="mt-4 text-sm text-white/60 leading-relaxed">
             Timeless elegance, tailored for you. Designed with care, made to be worn and loved.
           </p>
