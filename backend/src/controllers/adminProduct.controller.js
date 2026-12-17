@@ -62,7 +62,13 @@ const parseImages = (list) => {
     if (!(url.startsWith("/uploads/") || url.startsWith("https://"))) {
       throw new HttpError(400, "Invalid image URL");
     }
-    return { url, alt_text: cleanString(img.alt_text, 200) || null, is_primary: bool(img.is_primary), sort_order: i };
+        return {
+      url,
+      alt_text: cleanString(img.alt_text, 200) || null,
+      color: cleanString(img.color, 50) || null,
+      is_primary: bool(img.is_primary),
+      sort_order: i,
+    };
   });
   if (images.length && !images.some((i) => i.is_primary)) images[0].is_primary = true;
   // only one primary
@@ -121,10 +127,10 @@ const parseSizeChart = (list) => {
 const saveImages = async (client, productId, images) => {
   await client.query("DELETE FROM product_images WHERE product_id = $1", [productId]);
   for (const img of images) {
-    await client.query(
-      `INSERT INTO product_images (product_id, url, alt_text, is_primary, sort_order)
-       VALUES ($1,$2,$3,$4,$5)`,
-      [productId, img.url, img.alt_text, img.is_primary, img.sort_order]
+        await client.query(
+      `INSERT INTO product_images (product_id, url, alt_text, color, is_primary, sort_order)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [productId, img.url, img.alt_text, img.color, img.is_primary, img.sort_order]
     );
   }
 };

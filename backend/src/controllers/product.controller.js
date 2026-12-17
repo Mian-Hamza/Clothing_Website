@@ -79,8 +79,8 @@ export const listProducts = asyncHandler(async (req, res) => {
 // Shared loader: images, variants, size chart for one product row
 export const loadProductDetails = async (product) => {
   const [images, variants, ownChart] = await Promise.all([
-    query(
-      `SELECT id, url, alt_text, is_primary, sort_order FROM product_images
+        query(
+      `SELECT id, url, alt_text, color, is_primary, sort_order FROM product_images
         WHERE product_id = $1 ORDER BY is_primary DESC, sort_order, id`,
       [product.id]
     ),
