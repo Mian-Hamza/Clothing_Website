@@ -1,5 +1,6 @@
 ﻿import { Link } from "react-router-dom";
-import { Trash2, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
+import TrashButton from "../components/ui/TrashButton";
 import {
   useCartStore,
   selectCartSubtotal,
@@ -47,10 +48,11 @@ export default function Cart() {
                     <p className="mt-1 text-sm text-charcoal/60">Size {item.size} · {item.color}</p>
                     <p className="mt-1 text-sm">{formatPrice(item.price)}</p>
                   </div>
-                  <button onClick={() => removeItem(item.variantId)} aria-label="Remove item"
-                    className="self-start text-charcoal/40 hover:text-charcoal">
-                    <Trash2 size={18} />
-                  </button>
+                  <TrashButton
+                    onClick={() => removeItem(item.variantId)}
+                    label={`Remove ${item.name}`}
+                    className="self-start"
+                  />
                 </div>
                 <div className="mt-auto flex items-end justify-between pt-4">
                   <QtySelector

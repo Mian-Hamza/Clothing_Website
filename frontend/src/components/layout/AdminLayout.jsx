@@ -63,7 +63,7 @@ export default function AdminLayout() {
           </Link>
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white"
+            className="flex w-full items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-red-500/15 hover:text-red-400"
           >
             <LogOut size={18} /> Log out
           </button>

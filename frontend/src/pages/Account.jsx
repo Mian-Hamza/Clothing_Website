@@ -47,7 +47,7 @@ export default function Account() {
             </button>
           ))}
           <button onClick={handleLogout}
-            className="flex shrink-0 items-center gap-3 bg-white px-4 py-3 text-sm hover:bg-sand-light lg:mt-4">
+           className="group flex shrink-0 items-center gap-3 bg-white px-4 py-3 text-sm transition-colors duration-200 hover:bg-red-50 hover:text-red-600 lg:mt-4">
             <LogOut size={18} /> Log out
           </button>
         </nav>

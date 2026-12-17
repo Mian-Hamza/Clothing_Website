@@ -47,3 +47,26 @@
     @apply block text-xs uppercase tracking-widest text-charcoal/70 mb-2;
   }
 }
+/* ---------- Animated bin: the lid slides up and tilts on hover ---------- */
+.trash-btn .trash-lid {
+  transform-origin: 4px 6px;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.trash-btn:hover .trash-lid,
+.trash-btn:focus-visible .trash-lid {
+  transform: translateY(-2.5px) rotate(-14deg);
+}
+
+/* ---------- Shimmer on the full free-shipping bar ---------- */
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+.animate-shimmer {
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trash-btn .trash-lid { transition: none; }
+  .animate-shimmer { animation: none; }
+}

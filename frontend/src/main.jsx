@@ -11,8 +11,19 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <App />
       <Toaster
         position="top-right"
+        gutter={10}
         toastOptions={{
-          style: { background: "#171717", color: "#fff", borderRadius: 0 },
+          duration: 3000,
+          style: {
+            background: "#171717",
+            color: "#fff",
+            borderRadius: "14px", /*999px for pill shape*/
+            padding: "12px 18px",
+            fontSize: "14px",
+            boxShadow: "0 12px 32px -12px rgba(23, 23, 23, 0.45)",
+          },
+          success: { iconTheme: { primary: "#C6AD91", secondary: "#171717" } },
+          error: { iconTheme: { primary: "#F87171", secondary: "#171717" } },
         }}
       />
     </BrowserRouter>
