@@ -77,7 +77,7 @@ export default function AdminOrders() {
       </PageHeader>
 
       {/* Status tabs */}
-      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-sand-light">
+      <div data-flat className="mb-6 flex gap-1 overflow-x-auto border-b border-sand-light">
         {TABS.map((t) => (
           <button
             key={t}

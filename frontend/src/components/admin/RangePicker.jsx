@@ -8,7 +8,7 @@ export default function RangePicker({ value, onChange, custom = false }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex border border-sand-light bg-white">
+      <div data-flat className="inline-flex border border-sand-light bg-white">
         {PRESETS.map((p) => (
           <button
             key={p.label}

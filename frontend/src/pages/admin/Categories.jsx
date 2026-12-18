@@ -1,12 +1,13 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { Plus, Pencil} from "lucide-react";
+import { Plus} from "lucide-react";
 import api, { getErrorMessage } from "../../services/api";
 import useApi from "../../hooks/useApi";
 import { PageHeader, Skeleton, Toggle, Modal, ConfirmDialog } from "../../components/admin/AdminUI";
 import ImageUploader from "../../components/admin/ImageUploader";
 import { TrashIcon } from "../../components/ui/TrashButton";
 import { playTrash } from "../../utils/sounds";
+import EditIcon from "../../components/ui/EditIcon";
 
 const BLANK = { name: "", description: "", images: [] };
 
@@ -91,9 +92,12 @@ export default function Categories() {
               </div>
               {c.description && <p className="mt-3 line-clamp-2 text-sm text-charcoal/60">{c.description}</p>}
               <div className="mt-4 flex gap-2">
-                <button onClick={() => openEdit(c)} className="flex items-center gap-2 border border-charcoal px-4 py-2 text-xs uppercase tracking-widest transition hover:bg-charcoal hover:text-white">
-                  <Pencil size={14} /> Edit
-                </button>
+                <button
+  onClick={() => openEdit(c)}
+  className="edit-btn flex items-center gap-2 border border-charcoal px-4 py-2 text-xs uppercase tracking-widest hover:bg-charcoal hover:text-white"
+>
+  <EditIcon size={14} /> Edit
+</button>
                 <button
   onClick={() => setDeleting(c)}
   className="trash-btn flex items-center gap-2 rounded-full px-3 py-2 text-xs uppercase tracking-widest text-charcoal/60 transition-colors duration-200 hover:bg-red-50 hover:text-red-600"

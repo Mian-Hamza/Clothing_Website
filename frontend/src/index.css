@@ -89,3 +89,55 @@ select:not([multiple]):hover {
 select:not([multiple]):focus {
   box-shadow: 0 0 0 3px rgba(198, 173, 145, 0.35);
 }
+/* ---------- Every square button turns round on hover ---------- */
+:root {
+  --hover-radius: 24px; /* big enough for a full pill on normal-height buttons */
+}
+
+/* smooth transition (includes border-radius) */
+button:not([class*="rounded"]):not([data-flat]):not([data-flat] *),
+[data-round]:not([data-flat] *) {
+  transition-property: color, background-color, border-color, border-radius, box-shadow, opacity, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* the rounding itself */
+button:not([class*="rounded"]):not([data-flat]):not([data-flat] *):not(:disabled):hover,
+[data-round]:not([data-flat] *):hover,
+.btn-primary:not([data-flat] *):not(:disabled):hover,
+.btn-outline:not([data-flat] *):not(:disabled):hover,
+.btn-sand:not([data-flat] *):not(:disabled):hover {
+  border-radius: var(--hover-radius);
+}
+
+/* ---------- Edit button: the pencil writes a line ---------- */
+.edit-btn .edit-pencil {
+  transform-origin: 3px 21px;
+}
+.edit-btn:hover .edit-pencil,
+.edit-btn:focus-visible .edit-pencil {
+  animation: pencil-write 0.9s ease-in-out;
+}
+.edit-btn .edit-line {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  transition: stroke-dashoffset 0.5s ease-out 0.1s;
+}
+.edit-btn:hover .edit-line,
+.edit-btn:focus-visible .edit-line {
+  stroke-dashoffset: 0;
+}
+@keyframes pencil-write {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  25%  { transform: translate(1.5px, -1px) rotate(-9deg); }
+  50%  { transform: translate(3px, 0) rotate(4deg); }
+  75%  { transform: translate(4px, -1px) rotate(-7deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-btn:hover .edit-pencil,
+  .edit-btn:focus-visible .edit-pencil { animation: none; }
+  .edit-btn .edit-line { transition: none; }
+}

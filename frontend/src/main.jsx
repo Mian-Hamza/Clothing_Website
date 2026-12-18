@@ -23,7 +23,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             fontSize: "14px",
             boxShadow: "0 12px 32px -12px rgba(23, 23, 23, 0.45)",
           },
-          success: { iconTheme: { primary: "#C6AD91", secondary: "#171717" } },
+          success: { iconTheme: { primary: "#22C55E", secondary: "#FFFFFF" } },
           error: { iconTheme: { primary: "#F87171", secondary: "#171717" } },
         }}
       />

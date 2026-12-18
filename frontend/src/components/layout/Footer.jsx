@@ -65,7 +65,7 @@ export default function Footer() {
         <div>
           <h4 className="mb-5 text-xs uppercase tracking-luxe text-sand font-body">Stay in the loop</h4>
           <p className="mb-4 text-sm text-white/60">New arrivals and exclusive offers, straight to your inbox.</p>
-          <form onSubmit={subscribe} className="flex">
+          <form data-flat onSubmit={subscribe} className="flex">
             <input
               type="email"
               required

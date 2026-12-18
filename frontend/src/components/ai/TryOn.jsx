@@ -258,7 +258,7 @@ export default function TryOn({ product, open, onClose }) {
                     <img src={shown} alt={showOriginal ? "Your original photo" : "Try-on preview"} className="h-full w-full object-cover" />
                   </div>
 
-                  <div className="grid grid-cols-2 border border-charcoal text-xs uppercase tracking-widest">
+                  <div data-flat className="grid grid-cols-2 border border-charcoal text-xs uppercase tracking-widest">
                     <button onClick={() => setShowOriginal(false)}
                       className={`py-2.5 ${!showOriginal ? "bg-charcoal text-white" : "bg-white"}`}>
                       With {product.name.split(" ")[0]}

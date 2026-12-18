@@ -1,7 +1,7 @@
 ﻿import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Plus, Search, Pencil, ExternalLink } from "lucide-react";
+import { Plus, Search, ExternalLink } from "lucide-react";
 import api, { getErrorMessage } from "../../services/api";
 import useApi from "../../hooks/useApi";
 import useDebounce from "../../hooks/useDebounce";
@@ -10,6 +10,7 @@ import { PageHeader, Skeleton, Toggle, ConfirmDialog } from "../../components/ad
 import Pagination from "../../components/ui/Pagination";
 import TrashButton from "../../components/ui/TrashButton";
 import { playTrash } from "../../utils/sounds";
+import EditIcon from "../../components/ui/EditIcon";
 
 export default function AdminProducts() {
   const [params, setParams] = useSearchParams();
@@ -138,7 +139,14 @@ export default function AdminProducts() {
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-1">
                     <Link to={`/product/${p.slug}`} target="_blank" aria-label="View in store" className="p-2 text-charcoal/50 hover:text-charcoal"><ExternalLink size={16} /></Link>
-                    <Link to={`/admin/products/${p.id}`} aria-label="Edit" className="p-2 text-charcoal/50 hover:text-charcoal"><Pencil size={16} /></Link>
+                    <Link
+  to={`/admin/products/${p.id}`}
+  aria-label={`Edit ${p.name}`}
+  title="Edit"
+  className="edit-btn flex h-9 w-9 items-center justify-center rounded-full text-charcoal/50 transition-colors duration-200 hover:bg-sand-light hover:text-charcoal"
+>
+  <EditIcon size={16} />
+</Link>
                     <TrashButton sound={false} size={16} label={`Delete ${p.name}`} onClick={() => setDeleting(p)} />
                   </div>
                 </td>

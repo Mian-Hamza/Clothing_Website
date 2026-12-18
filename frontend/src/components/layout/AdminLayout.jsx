@@ -52,14 +52,14 @@ export default function AdminLayout() {
         <p className="px-6 pt-6 pb-2 text-[10px] uppercase tracking-luxe text-sand">Management</p>
         <nav className="flex-1 space-y-1 px-3">
           {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={itemClass} onClick={() => setOpen(false)}>
+            <NavLink key={to} to={to} end={end} className={itemClass} onClick={() => setOpen(false)} data-round>
               <Icon size={18} /> {label}
             </NavLink>
           ))}
         </nav>
 
         <div className="space-y-1 border-t border-white/10 p-3">
-          <Link to="/" className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white">
+          <Link to="/" data-round className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white">
             <Store size={18} /> View store
           </Link>
           <button

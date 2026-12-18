@@ -73,7 +73,7 @@ export default function Reports() {
       <Card
         className="mt-6" title="Sales trend" subtitle="Cancelled and returned orders are excluded"
         action={
-          <div className="inline-flex border border-sand-light text-xs">
+          <div data-flat className="inline-flex border border-sand-light text-xs">
             {["revenue", "orders"].map((m) => (
               <button key={m} onClick={() => setMetric(m)} className={`px-3 py-1.5 capitalize transition ${metric === m ? "bg-charcoal text-white" : "hover:bg-sand-light"}`}>{m}</button>
             ))}
