@@ -145,3 +145,96 @@ button:not([class*="rounded"]):not([data-flat]):not([data-flat] *):not(:disabled
   header, footer, aside { display: none !important; }
   body { background: #fff; }
 }
+/* ================= Shared animations ================= */
+
+/* hanging clothes swing from the rail (login page) */
+@keyframes swing {
+  from { transform: rotate(var(--swing-from, -4deg)); }
+  to   { transform: rotate(var(--swing-to, 4deg)); }
+}
+.hang-swing {
+  transform-origin: 50% 0;
+  animation: swing var(--swing-dur, 5s) ease-in-out infinite alternate;
+  animation-delay: var(--swing-delay, 0s);
+}
+
+/* garments drifting upward, forever (login page) */
+@keyframes drift {
+  0%   { transform: translate3d(0, 0, 0) rotate(var(--r0, -12deg)); opacity: 0; }
+  10%  { opacity: var(--o, 0.15); }
+  50%  { transform: translate3d(var(--sway, 30px), -60vh, 0) rotate(calc(var(--r0, -12deg) * -0.4)); }
+  90%  { opacity: var(--o, 0.15); }
+  100% { transform: translate3d(calc(var(--sway, 30px) * -0.6), -120vh, 0) rotate(var(--r1, 14deg)); opacity: 0; }
+}
+.drift {
+  animation: drift var(--dur, 28s) linear infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.1; transform: scale(0.7); }
+  50%      { opacity: 0.9; transform: scale(1.25); }
+}
+.twinkle {
+  animation: twinkle var(--dur, 3.5s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* gentle up and down float */
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(calc(var(--float, 12px) * -1)); }
+}
+.animate-float {
+  animation: float-y var(--dur, 6s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* shimmering gold headline */
+@keyframes text-shine {
+  to { background-position: 200% center; }
+}
+.text-shine {
+  background: linear-gradient(90deg, #C6AD91 0%, #F5F0E8 25%, #C6AD91 50%, #F5F0E8 75%, #C6AD91 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shine 6s linear infinite;
+}
+
+/* endless scrolling ribbon (home page) */
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 34s linear infinite;
+}
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* slowly rotating circular badge (home page) */
+@keyframes slow-rotate {
+  to { transform: rotate(360deg); }
+}
+.slow-rotate {
+  animation: slow-rotate 18s linear infinite;
+}
+
+/* ---------- browser autofill: no more blue boxes ---------- */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #171717;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hang-swing, .twinkle, .animate-float, .text-shine, .animate-marquee, .slow-rotate { animation: none; }
+  .drift { animation: none; opacity: 0.1; }
+}

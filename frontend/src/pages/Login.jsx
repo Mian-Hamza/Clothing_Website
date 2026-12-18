@@ -35,7 +35,12 @@ export default function Login() {
   };
 
   return (
-    <AuthShell title="Welcome back" subtitle="Log in to your Funoon account.">
+    <AuthShell 
+      eyebrow="Sign in"
+      title="Welcome back"
+      subtitle="Log in to your Funoon account."
+      blurb="Pick up where you left off. Your cart, orders and saved measurements are waiting for you."
+    >
       <form onSubmit={onSubmit} className="space-y-5">
         <div>
           <label className="label" htmlFor="email">Email</label>

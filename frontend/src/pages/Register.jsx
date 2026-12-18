@@ -38,7 +38,7 @@ export default function Register() {
   };
 
   return (
-    <AuthShell title="Create account" subtitle="Join Funoon for faster checkout and personalised sizing.">
+    <AuthShell eyebrow="Join Funoon" title="Create account" subtitle="Join Funoon for faster checkout and personalised sizing.">
       <form onSubmit={onSubmit} className="space-y-5">
         <div>
           <label className="label" htmlFor="full_name">Full name</label>

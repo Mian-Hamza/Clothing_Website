@@ -135,23 +135,23 @@ export default function Checkout() {
         {/* Summary */}
         <aside className="h-fit bg-white p-6 shadow-soft lg:sticky lg:top-32">
           <h2 className="mb-6 font-display text-2xl">Your order</h2>
-          <ul className="max-h-80 space-y-4 overflow-y-auto pr-1">
-            {items.map((i) => (
-              <li key={i.variantId} className="flex gap-4">
-                <div className="relative shrink-0">
-                  <img src={i.image} alt={i.name} className="h-20 w-16 bg-sand-light object-cover" />
-                  <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-charcoal text-[10px] text-white">
-                    {i.quantity}
-                  </span>
-                </div>
-                <div className="flex-1 text-sm">
-                  <p className="font-display text-base leading-tight">{i.name}</p>
-                  <p className="text-xs text-charcoal/60">{i.size} · {i.color}</p>
-                </div>
-                <p className="text-sm">{formatPrice(i.price * i.quantity)}</p>
-              </li>
-            ))}
-          </ul>
+          <ul className="-mt-3 max-h-80 space-y-4 overflow-y-auto pb-1 pl-1 pr-1 pt-3">
+  {items.map((i) => (
+    <li key={i.variantId} className="flex gap-4">
+      <div className="relative shrink-0">
+        <img src={i.image} alt={i.name} className="h-20 w-16 bg-sand-light object-cover" />
+        <span className="absolute -right-2 -top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-charcoal px-1.5 text-[11px] font-medium text-white ring-2 ring-white">
+          {i.quantity}
+        </span>
+      </div>
+      <div className="flex-1 text-sm">
+        <p className="font-display text-base leading-tight">{i.name}</p>
+        <p className="text-xs text-charcoal/60">{i.size} · {i.color}</p>
+      </div>
+      <p className="text-sm">{formatPrice(i.price * i.quantity)}</p>
+    </li>
+  ))}
+</ul>
 
           <dl className="mt-6 space-y-3 border-t border-sand-light pt-5 text-sm">
             <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatPrice(subtotal)}</dd></div>
