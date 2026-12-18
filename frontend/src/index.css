@@ -141,3 +141,7 @@ button:not([class*="rounded"]):not([data-flat]):not([data-flat] *):not(:disabled
   .edit-btn:focus-visible .edit-pencil { animation: none; }
   .edit-btn .edit-line { transition: none; }
 }
+@media print {
+  header, footer, aside { display: none !important; }
+  body { background: #fff; }
+}

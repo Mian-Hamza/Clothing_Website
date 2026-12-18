@@ -199,3 +199,35 @@ export function playTick() {
   tone(c, master, t, { from: 880, peak: 0.25, attack: 0.004, decay: 0.12 });
   tone(c, master, t + 0.07, { from: 1320, peak: 0.2, attack: 0.004, decay: 0.15 });
 }
+// A bell-like note (fundamental plus two soft overtones)
+const bell = (c, t, freq, peak) => {
+  tone(c, master, t, { type: "sine", from: freq, peak, attack: 0.004, decay: 1.1 });
+  tone(c, master, t, { type: "triangle", from: freq * 2, peak: peak * 0.2, attack: 0.003, decay: 0.7 });
+  tone(c, master, t, { type: "sine", from: freq * 2.76, peak: peak * 0.25, attack: 0.003, decay: 0.45 });
+};
+
+// Order placed. Timed to the tick animation on the order page:
+//   0 to 0.55s  soft rising sweep while the circle draws
+//   0.9s        the tick lands: a soft thump and a two-note bell ding
+//   after that  a few sparkles
+// Call it on the same frame the animation starts. If you change the animation timing in
+// OrderSuccess.jsx, change the 0.9 below to match.
+export function playSuccess() {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime + 0.02;
+
+  tone(c, master, t, { type: "sine", from: 300, to: 900, peak: 0.1, attack: 0.25, decay: 0.3 });
+  burst(c, master, t, { type: "bandpass", from: 1200, to: 4200, q: 0.8, peak: 0.05, attack: 0.3, decay: 0.25 });
+
+  const hit = t + 0.9;
+  tone(c, master, hit, { from: 180, to: 70, peak: 0.28, attack: 0.003, decay: 0.12 });
+  bell(c, hit, 880, 0.26);
+  bell(c, hit + 0.11, 1318.5, 0.3);
+
+  for (let i = 0; i < 7; i++) {
+    tone(c, master, hit + 0.15 + Math.random() * 0.5, {
+      from: 2600 + Math.random() * 2800, peak: 0.04, attack: 0.003, decay: 0.1,
+    });
+  }
+}
