@@ -80,30 +80,46 @@ function Floating({ name, size }) {
 }
 
 // A garment on a hanger, swinging from the rail
-function Hanging({ name, width }) {
+// Garment pictures live in /public/clothes (name-sand.png and name-white.png).
+// "fit" is how wide the garment is compared with its hanger.
+const CLOTHES = {
+  "hoodie-a": { fit: 0.8 },
+  jacket: { fit: 0.84 },
+  tshirt: { fit: 0.78 },
+  "hoodie-b": { fit: 0.82 },
+};
+
+// A garment picture on a hanger, swinging from the rail
+function Hanging({ name, shade, width }) {
   return (
-    <svg viewBox="0 0 100 108" width={width} strokeWidth="1.6" {...svgProps}>
-      <path d={HOOK} />
-      <path d={BAR} />
-      <g transform="translate(5 20) scale(0.9)">
-        <GarmentPaths name={name} />
-      </g>
-    </svg>
+    <div style={{ width }}>
+      <svg viewBox="0 0 100 56" width={width} strokeWidth="1.6" {...svgProps}>
+        <path d={HOOK} />
+        <path d={BAR} />
+      </svg>
+      <img
+        src={`/clothes/${name}-${shade}.png`}
+        alt=""
+        draggable="false"
+        className="relative mx-auto block h-auto"
+        style={{ width: width * CLOTHES[name].fit, marginTop: -0.26 * width }}
+      />
+    </div>
   );
 }
 
 // Garments that travel along the rail, one after another (the list repeats seamlessly)
 const RAIL = [
-  { g: "shirt", w: 92, tone: "text-sand", dur: "5.6s", delay: "-1.2s", from: "-5deg", to: "4deg" },
-  { g: "jacket", w: 98, tone: "text-white/70", dur: "6.4s", delay: "-3s", from: "4deg", to: "-5deg" },
-  { g: "hoodie", w: 96, tone: "text-sand", dur: "5.2s", delay: "-0.4s", from: "-4deg", to: "5deg" },
-  { g: "tee", w: 88, tone: "text-white/70", dur: "6.8s", delay: "-2.2s", from: "5deg", to: "-4deg" },
-  { g: "coat", w: 100, tone: "text-sand", dur: "5.9s", delay: "-4s", from: "-4deg", to: "5deg" },
-  { g: "kurta", w: 94, tone: "text-white/70", dur: "6.1s", delay: "-1.7s", from: "4deg", to: "-5deg" },
-  { g: "hoodie", w: 92, tone: "text-sand", dur: "6.6s", delay: "-2.8s", from: "-5deg", to: "4deg" },
-  { g: "jacket", w: 96, tone: "text-white/70", dur: "5.4s", delay: "-0.9s", from: "5deg", to: "-4deg" },
-  { g: "tee", w: 86, tone: "text-sand", dur: "6.2s", delay: "-3.6s", from: "-4deg", to: "5deg" },
-  { g: "shirt", w: 92, tone: "text-white/70", dur: "5.8s", delay: "-2s", from: "4deg", to: "-5deg" },
+  { g: "hoodie-a", shade: "sand", w: 96, dur: "5.6s", delay: "-1.2s", from: "-5deg", to: "4deg" },
+  { g: "jacket", shade: "white", w: 98, dur: "6.4s", delay: "-3s", from: "4deg", to: "-5deg" },
+  { g: "tshirt", shade: "sand", w: 90, dur: "5.2s", delay: "-0.4s", from: "-4deg", to: "5deg" },
+  { g: "hoodie-b", shade: "white", w: 96, dur: "6.8s", delay: "-2.2s", from: "5deg", to: "-4deg" },
+  { g: "tshirt", shade: "sand", w: 88, dur: "5.9s", delay: "-4s", from: "-4deg", to: "5deg" },
+  { g: "jacket", shade: "white", w: 98, dur: "6.1s", delay: "-1.7s", from: "4deg", to: "-5deg" },
+  { g: "hoodie-a", shade: "sand", w: 94, dur: "6.6s", delay: "-2.8s", from: "-5deg", to: "4deg" },
+  { g: "hoodie-b", shade: "white", w: 96, dur: "5.4s", delay: "-0.9s", from: "5deg", to: "-4deg" },
+  { g: "jacket", shade: "sand", w: 96, dur: "6.2s", delay: "-3.6s", from: "-4deg", to: "5deg" },
+  { g: "tshirt", shade: "white", w: 90, dur: "5.8s", delay: "-2s", from: "4deg", to: "-5deg" },
 ];
 const SLOT = 150; // px of rail per garment
 const RAIL_SECONDS = 45; // time for the rail to move one full set
@@ -144,14 +160,14 @@ export default function AuthShell({
   children,
 }) {
   const reduce = useReducedMotion();
-  const railItems = (suffix) =>
+    const railItems = (suffix) =>
     RAIL.map((r, i) => (
       <div key={`${suffix}${i}`} className="flex shrink-0 justify-center" style={{ width: SLOT }}>
         <div
-          className={`hang-swing ${r.tone}`}
+          className={`hang-swing ${r.shade === "sand" ? "text-sand" : "text-white/70"}`}
           style={{ "--swing-dur": r.dur, "--swing-delay": r.delay, "--swing-from": r.from, "--swing-to": r.to }}
         >
-          <Hanging name={r.g} width={r.w} />
+          <Hanging name={r.g} shade={r.shade} width={r.w} />
         </div>
       </div>
     ));
@@ -245,7 +261,7 @@ export default function AuthShell({
           </div>
         </motion.div>
 
-        <p className="relative mt-10 text-xs text-white/40">© {new Date().getFullYear()} Funoon</p>
+        
       </div>
 
       {/* ---------- Form panel ---------- */}

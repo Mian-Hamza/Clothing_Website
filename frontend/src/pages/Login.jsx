@@ -41,7 +41,7 @@ export default function Login() {
       subtitle={
   <>
     Log in to your{" "}
-    <img src="/funoon-logo-black.png" alt="Funoon" className="mx-0.5 inline-block h-5 w-auto align-middle" />{" "}
+    <img src="/funoon-logo-black.png" alt="Funoon" className="mx-0.5 inline-block h-5 w-auto align-middle opacity-60" />{" "}
     account.
   </>
 }
@@ -70,7 +70,7 @@ export default function Login() {
       </form>
       <p className="mt-8 text-center text-sm text-charcoal/60">
         New to{" "}
-<img src="/funoon-logo-black.png" alt="Funoon" className="mx-0.5 inline-block h-4 w-auto align-middle" />?{" "}
+<img src="/funoon-logo-black.png" alt="Funoon" className="mx-0.5 inline-block h-4 w-auto align-middle opacity-60" />?{" "}
         <Link to="/register" state={location.state} className="text-charcoal underline underline-offset-4">
           Create an account
         </Link>
