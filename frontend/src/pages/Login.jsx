@@ -38,7 +38,13 @@ export default function Login() {
     <AuthShell 
       eyebrow="Sign in"
       title="Welcome back"
-      subtitle="Log in to your Funoon account."
+      subtitle={
+  <>
+    Log in to your{" "}
+    <img src="/funoon-logo-black.png" alt="Funoon" className="mx-0.5 inline-block h-5 w-auto align-middle" />{" "}
+    account.
+  </>
+}
       blurb="Pick up where you left off. Your cart, orders and saved measurements are waiting for you."
     >
       <form onSubmit={onSubmit} className="space-y-5">
@@ -63,7 +69,8 @@ export default function Login() {
         </button>
       </form>
       <p className="mt-8 text-center text-sm text-charcoal/60">
-        New to Funoon?{" "}
+        New to{" "}
+<img src="/funoon-logo-black.png" alt="Funoon" className="mx-0.5 inline-block h-4 w-auto align-middle" />?{" "}
         <Link to="/register" state={location.state} className="text-charcoal underline underline-offset-4">
           Create an account
         </Link>

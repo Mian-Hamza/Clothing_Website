@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Ruler, ShieldCheck, Sparkles, Truck } from "lucide-react";
 
 // Simple line drawings of garments (100 x 100 units)
@@ -19,6 +19,22 @@ const GARMENTS = {
   dress: {
     body: "M40 10 L36 30 L30 46 L14 92 H86 L70 46 L64 30 L60 10 Q50 24 40 10 Z",
     detail: "M30 46 H70",
+  },
+  jacket: {
+    body: "M36 11 L11 24 L15 74 L27 72 L27 92 L73 92 L73 72 L85 74 L89 24 L64 11 L50 30 Z",
+    detail: "M36 11 L50 50 L64 11 M50 50 V92 M50 62h.01 M50 76h.01 M33 78 h10 M57 78 h10",
+  },
+  hoodie: {
+    body: "M34 18 L10 31 L14 72 L26 70 L26 90 L74 90 L74 70 L86 72 L90 31 L66 18 Q50 40 34 18 Z",
+    detail: "M34 18 C32 2 68 2 66 18 M42 34 V50 M58 34 V50 M30 68 H70 M30 68 L27 90 M70 68 L73 90",
+  },
+  tee: {
+    body: "M36 12 L12 26 L22 42 L30 37 L30 88 L70 88 L70 37 L78 42 L88 26 L64 12 Q50 24 36 12 Z",
+    detail: "M38 13 Q50 28 62 13",
+  },
+  coat: {
+    body: "M36 10 L11 22 L15 80 L28 78 L28 94 L72 94 L72 78 L85 80 L89 22 L64 10 L50 30 Z",
+    detail: "M36 10 L50 54 L64 10 M50 54 V94 M44 64h.01 M44 78h.01 M56 64h.01 M56 78h.01",
   },
   trousers: {
     body: "M30 10 H70 L75 92 H54 L50 40 L46 92 H25 Z",
@@ -76,19 +92,27 @@ function Hanging({ name, width }) {
   );
 }
 
+// Garments that travel along the rail, one after another (the list repeats seamlessly)
 const RAIL = [
-  { g: "shirt", left: "13%", w: 92, tone: "text-sand", dur: "5.6s", delay: "-1.2s", from: "-5deg", to: "4deg" },
-  { g: "kurta", left: "33%", w: 100, tone: "text-white/70", dur: "6.4s", delay: "-3s", from: "4deg", to: "-5deg" },
-  { g: "vest", left: "52%", w: 84, tone: "text-sand", dur: "5.2s", delay: "-0.4s", from: "-4deg", to: "5deg" },
-  { g: "shirt", left: "70%", w: 96, tone: "text-white/70", dur: "6.8s", delay: "-2.2s", from: "5deg", to: "-4deg" },
-  { g: "kurta", left: "88%", w: 90, tone: "text-sand", dur: "5.9s", delay: "-4s", from: "-4deg", to: "5deg" },
+  { g: "shirt", w: 92, tone: "text-sand", dur: "5.6s", delay: "-1.2s", from: "-5deg", to: "4deg" },
+  { g: "jacket", w: 98, tone: "text-white/70", dur: "6.4s", delay: "-3s", from: "4deg", to: "-5deg" },
+  { g: "hoodie", w: 96, tone: "text-sand", dur: "5.2s", delay: "-0.4s", from: "-4deg", to: "5deg" },
+  { g: "tee", w: 88, tone: "text-white/70", dur: "6.8s", delay: "-2.2s", from: "5deg", to: "-4deg" },
+  { g: "coat", w: 100, tone: "text-sand", dur: "5.9s", delay: "-4s", from: "-4deg", to: "5deg" },
+  { g: "kurta", w: 94, tone: "text-white/70", dur: "6.1s", delay: "-1.7s", from: "4deg", to: "-5deg" },
+  { g: "hoodie", w: 92, tone: "text-sand", dur: "6.6s", delay: "-2.8s", from: "-5deg", to: "4deg" },
+  { g: "jacket", w: 96, tone: "text-white/70", dur: "5.4s", delay: "-0.9s", from: "5deg", to: "-4deg" },
+  { g: "tee", w: 86, tone: "text-sand", dur: "6.2s", delay: "-3.6s", from: "-4deg", to: "5deg" },
+  { g: "shirt", w: 92, tone: "text-white/70", dur: "5.8s", delay: "-2s", from: "4deg", to: "-5deg" },
 ];
+const SLOT = 150; // px of rail per garment
+const RAIL_SECONDS = 45; // time for the rail to move one full set
 
 const DRIFTERS = [
   { g: "dress", left: "6%", size: 74, dur: 34, delay: -6, r0: -14, r1: 18, sway: 34, o: 0.16 },
-  { g: "trousers", left: "22%", size: 58, dur: 28, delay: -19, r0: 10, r1: -16, sway: -26, o: 0.13 },
+  { g: "hoodie", left: "22%", size: 58, dur: 28, delay: -19, r0: 10, r1: -16, sway: -26, o: 0.13 },
   { g: "shirt", left: "40%", size: 66, dur: 31, delay: -11, r0: -8, r1: 14, sway: 30, o: 0.15 },
-  { g: "vest", left: "58%", size: 52, dur: 26, delay: -3, r0: 16, r1: -10, sway: -34, o: 0.13 },
+  { g: "jacket", left: "58%", size: 52, dur: 26, delay: -3, r0: 16, r1: -10, sway: -34, o: 0.13 },
   { g: "kurta", left: "74%", size: 70, dur: 36, delay: -22, r0: -12, r1: 12, sway: 28, o: 0.16 },
   { g: "hanger", left: "88%", size: 56, dur: 29, delay: -14, r0: 20, r1: -20, sway: -22, o: 0.14 },
   { g: "shirt", left: "14%", size: 44, dur: 40, delay: -28, r0: 6, r1: -12, sway: 24, o: 0.11 },
@@ -119,6 +143,19 @@ export default function AuthShell({
   blurb = "Create an account to track orders, save your measurements and get perfect-fit recommendations from our AI size advisor.",
   children,
 }) {
+  const reduce = useReducedMotion();
+  const railItems = (suffix) =>
+    RAIL.map((r, i) => (
+      <div key={`${suffix}${i}`} className="flex shrink-0 justify-center" style={{ width: SLOT }}>
+        <div
+          className={`hang-swing ${r.tone}`}
+          style={{ "--swing-dur": r.dur, "--swing-delay": r.delay, "--swing-from": r.from, "--swing-to": r.to }}
+        >
+          <Hanging name={r.g} width={r.w} />
+        </div>
+      </div>
+    ));
+
   return (
     <div className="grid min-h-[calc(100vh-110px)] md:grid-cols-2">
       {/* ---------- Animated brand panel ---------- */}
@@ -161,24 +198,30 @@ export default function AuthShell({
           ))}
         </div>
 
-        {/* the clothes rail */}
+        {/* the clothes rail: garments glide along it, one after another */}
         <div className="pointer-events-none absolute inset-x-0 top-28" aria-hidden="true">
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sand/60 to-transparent" />
-          <span className="absolute left-6 top-[-3px] h-1.5 w-1.5 rounded-full bg-sand/70" />
-          <span className="absolute right-6 top-[-3px] h-1.5 w-1.5 rounded-full bg-sand/70" />
-          {RAIL.map((r, i) => (
-            <div key={i} className="absolute top-0" style={{ left: r.left, transform: "translateX(-50%)" }}>
-              <div
-                className={`hang-swing ${r.tone}`}
-                style={{ "--swing-dur": r.dur, "--swing-delay": r.delay, "--swing-from": r.from, "--swing-to": r.to }}
-              >
-                <Hanging name={r.g} width={r.w} />
-              </div>
-            </div>
-          ))}
+          <div
+            className="overflow-hidden"
+            style={{
+              WebkitMaskImage: "linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent)",
+              maskImage: "linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent)",
+            }}
+          >
+            <motion.div
+              className="flex w-max"
+              animate={reduce ? undefined : { x: [0, -SLOT * RAIL.length] }}
+              transition={{ duration: RAIL_SECONDS, ease: "linear", repeat: Infinity }}
+            >
+              {railItems("a")}
+              {railItems("b")}
+            </motion.div>
+          </div>
         </div>
 
-        <Link to="/" className="relative font-display text-3xl uppercase tracking-luxe">Funoon</Link>
+        <Link to="/" aria-label="Funoon home" className="relative block w-fit">
+          <img src="/funoon-logo-white.png" alt="Funoon" className="h-10 w-auto" />
+        </Link>
 
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -216,7 +259,9 @@ export default function AuthShell({
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="relative w-full max-w-md"
         >
-          <Link to="/" className="mb-8 block font-display text-2xl uppercase tracking-luxe md:hidden">Funoon</Link>
+          <Link to="/" aria-label="Funoon home" className="mb-8 block w-fit md:hidden">
+            <img src="/funoon-logo-black.png" alt="Funoon" className="h-8 w-auto" />
+          </Link>
           {eyebrow && <p className="mb-3 text-xs uppercase tracking-luxe text-sand-dark">{eyebrow}</p>}
           <h1 className="font-display text-4xl md:text-5xl">{title}</h1>
           <span className="mb-4 mt-4 block h-px w-12 bg-sand" />
