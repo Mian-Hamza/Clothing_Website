@@ -8,7 +8,7 @@ import TrashButton from "../ui/TrashButton";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-const MAX_SIDE = 2000;
+const MAX_SIDE = 3000;
 
 // JPEG XL files can't be read by the server (or by every browser),
 // so they are decoded here in the browser and uploaded as WEBP.
@@ -17,7 +17,6 @@ const isJxl = (f) => f.type === "image/jxl" || /\.jxl$/i.test(f.name);
 const jxlToWebp = async (file) => {
   const { decode } = await import("@jsquash/jxl");
   const img = await decode(await file.arrayBuffer());
-
   if (!img) throw new Error("decode failed");
 
   const source = document.createElement("canvas");
@@ -25,27 +24,23 @@ const jxlToWebp = async (file) => {
   source.height = img.height;
   source.getContext("2d").putImageData(img, 0, 0);
 
-  const scale = Math.min(
-    1,
-    MAX_SIDE / Math.max(img.width, img.height)
-  );
-
+  const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
   const out = document.createElement("canvas");
   out.width = Math.round(img.width * scale);
   out.height = Math.round(img.height * scale);
-  out.getContext("2d").drawImage(source, 0, 0, out.width, out.height);
+  const ctx = out.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, out.width, out.height);
 
-  const blob = await new Promise((resolve) =>
-    out.toBlob(resolve, "image/webp", 0.9)
-  );
-
+  // Highest quality that still fits under the upload limit
+  let blob = null;
+  for (const q of [0.95, 0.9, 0.85, 0.8, 0.7]) {
+    blob = await new Promise((resolve) => out.toBlob(resolve, "image/webp", q));
+    if (blob && blob.size <= 3.8 * 1024 * 1024) break;
+  }
   if (!blob) throw new Error("encode failed");
-
-  return new File(
-    [blob],
-    file.name.replace(/\.jxl$/i, "") + ".webp",
-    { type: "image/webp" }
-  );
+  return new File([blob], file.name.replace(/\.jxl$/i, "") + ".webp", { type: "image/webp" });
 };
 
 // value: [{ url, color }]. The FIRST image is the main image
