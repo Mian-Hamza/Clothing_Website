@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Banknote, RefreshCcw, Ruler, Sparkles, Truck 
 import api from "../services/api";
 import ProductCard from "../components/ui/ProductCard";
 import ProductGridSkeleton from "../components/ui/ProductGridSkeleton";
+import { cdn } from "../utils/cdn";
 
 const FALLBACKS = ["C6AD91", "E3D5C3", "A88F72"].map(
   (c) => `https://placehold.co/700x900/${c}/171717?text=FUNOON`
@@ -188,8 +189,8 @@ export default function Home() {
 
   // The hero collage uses your own product photos
   const photos = [...new Set([...featured, ...latest].map((p) => p.image_url).filter(Boolean))];
-  const shots = [...photos, ...FALLBACKS].slice(0, 3);
-  const storyImage = photos[3] || photos[0] || FALLBACKS[1];
+  const shots = [...photos, ...FALLBACKS].slice(0, 3).map((u) => cdn(u, 900));
+  const storyImage = cdn(photos[3] || photos[0] || FALLBACKS[1], 900);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -309,7 +310,7 @@ export default function Home() {
               <Reveal key={c.id} delay={i * 0.1}>
                 <Link to={`/shop?category=${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden bg-sand-light">
                   <img
-                    src={c.image_url || `https://placehold.co/600x750/C6AD91/171717?text=${encodeURIComponent(c.name)}`}
+                    src={cdn(c.image_url, 900) || `https://placehold.co/600x750/C6AD91/171717?text=${encodeURIComponent(c.name)}`}
                     alt={c.name}
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-[1200ms] ease-out group-hover:scale-110"

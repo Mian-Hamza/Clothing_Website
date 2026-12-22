@@ -10,6 +10,7 @@ import { FREE_SHIPPING_ABOVE } from "../../utils/constants";
 import TrashButton from "../ui/TrashButton";
 import { playCelebration } from "../../utils/sounds";
 import SoundToggle from "../ui/SoundToggle";
+import { cdn } from "../../utils/cdn";
 
 // ---------- party poppers ----------
 const COLORS = ["#C6AD91", "#A88F72", "#E3D5C3", "#171717", "#D8C3A5"];
@@ -189,7 +190,7 @@ export default function CartDrawer() {
                         className="flex gap-4 py-5"
                       >
                         <Link to={`/product/${item.slug}`} onClick={closeCart} className="shrink-0">
-                          <img src={item.image} alt={item.name} className="h-28 w-[88px] bg-sand-light object-cover" />
+                          <img src={cdn(item.image, 240)} alt={item.name} className="h-28 w-[88px] bg-sand-light object-cover" />
                         </Link>
                         <div className="flex flex-1 flex-col">
                           <div className="flex items-start justify-between gap-2">

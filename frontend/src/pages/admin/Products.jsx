@@ -11,6 +11,7 @@ import Pagination from "../../components/ui/Pagination";
 import TrashButton from "../../components/ui/TrashButton";
 import { playTrash } from "../../utils/sounds";
 import EditIcon from "../../components/ui/EditIcon";
+import { cdn } from "../../utils/cdn";
 
 export default function AdminProducts() {
   const [params, setParams] = useSearchParams();
@@ -117,7 +118,7 @@ export default function AdminProducts() {
               <tr key={p.id} className="border-b border-sand-light transition hover:bg-beige/60">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    {p.image_url ? <img src={p.image_url} alt="" className="h-14 w-11 bg-sand-light object-cover" /> : <div className="h-14 w-11 bg-sand-light" />}
+                    {p.image_url ? <img src={cdn(p.image_url, 160)} alt="" className="h-14 w-11 bg-sand-light object-cover" /> : <div className="h-14 w-11 bg-sand-light" />}
                     <div>
                       <Link to={`/admin/products/${p.id}`} className="font-medium hover:text-sand-dark">{p.name}</Link>
                       <p className="text-xs text-charcoal/50">/{p.slug}</p>

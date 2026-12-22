@@ -7,6 +7,7 @@ import { useAuthStore } from "../store/authStore";
 import { useCartStore, selectCartSubtotal } from "../store/cartStore";
 import { calcShipping } from "../utils/constants";
 import { formatPrice } from "../utils/format";
+import { cdn } from "../utils/cdn";
 
 const PROVINCES = [
   "Punjab", "Sindh", "Khyber Pakhtunkhwa", "Balochistan",
@@ -139,7 +140,7 @@ export default function Checkout() {
   {items.map((i) => (
     <li key={i.variantId} className="flex gap-4">
       <div className="relative shrink-0">
-        <img src={i.image} alt={i.name} className="h-20 w-16 bg-sand-light object-cover" />
+        <img src={cdn(i.image, 160)} alt={i.name} className="h-20 w-16 bg-sand-light object-cover" />
         <span className="absolute -right-2 -top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-charcoal px-1.5 text-[11px] font-medium text-white ring-2 ring-white">
           {i.quantity}
         </span>

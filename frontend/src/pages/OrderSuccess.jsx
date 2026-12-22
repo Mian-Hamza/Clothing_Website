@@ -11,6 +11,7 @@ import { formatTime } from "../utils/admin";
 import { playSuccess } from "../utils/sounds";
 import Loader from "../components/ui/Loader";
 import SoundToggle from "../components/ui/SoundToggle";
+import { cdn } from "../utils/cdn";
 
 // Animation timeline in seconds. playSuccess() in utils/sounds.js is timed to these.
 const CIRCLE_DUR = 0.6;
@@ -261,7 +262,7 @@ export default function OrderSuccess() {
               {order.items.map((i) => (
                 <li key={i.id} className="flex gap-4 py-4">
                   {i.image_url ? (
-                    <img src={i.image_url} alt={i.product_name} className="h-24 w-[76px] shrink-0 bg-sand-light object-cover" />
+                    <img src={cdn(i.image_url, 240)} alt={i.product_name} className="h-24 w-[76px] shrink-0 bg-sand-light object-cover" />
                   ) : (
                     <div className="h-24 w-[76px] shrink-0 bg-sand-light" />
                   )}

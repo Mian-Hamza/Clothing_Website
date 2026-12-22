@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatPrice } from "../../utils/format";
+import { cdn } from "../../utils/cdn";
 
 const FALLBACK = "https://placehold.co/800x1000/E3D5C3/171717?text=Funoon";
 
@@ -14,14 +15,14 @@ export default function ProductCard({ product }) {
     <Link to={`/product/${product.slug}`} className="group block">
       <div className="relative aspect-[4/5] overflow-hidden bg-sand-light">
         <img
-          src={product.image_url || FALLBACK}
+          src={cdn(product.image_url, 800) || FALLBACK}
           alt={product.name}
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
         />
         {product.hover_image_url && (
           <img
-            src={product.hover_image_url}
+            src={cdn(product.hover_image_url, 800)}
             alt=""
             loading="lazy"
             className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Plus, Minus, Maximize2, X } from "lucide-react";
+import { cdn } from "../../utils/cdn";
 
 const LEVELS = [1, 1.75, 2.5, 3.5];
 const SWIPE_PX = 50;
@@ -141,7 +142,7 @@ function Viewer({ images, index, onIndex, name, fullscreen, onExpand, onClose })
         <motion.img
           ref={imgRef}
           key={current.url}
-          src={current.url}
+          src={cdn(current.url, 1600)}
           alt={current.alt_text || name}
           draggable={false}
           initial={{ opacity: 0 }}
@@ -225,7 +226,7 @@ export default function ProductGallery({ images, name }) {
         i === safeIndex ? "border-charcoal" : "border-transparent opacity-60 hover:opacity-100"
       }`}
     >
-      <img src={img.url} alt="" className="h-full w-full object-cover" />
+      <img src={cdn(img.url, 200)} alt="" className="h-full w-full object-cover" />
     </button>
   );
 

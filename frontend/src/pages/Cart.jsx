@@ -9,6 +9,7 @@ import {
 import { formatPrice } from "../utils/format";
 import { FREE_SHIPPING_ABOVE, MAX_QTY_PER_ITEM } from "../utils/constants";
 import QtySelector from "../components/ui/QtySelector";
+import { cdn } from "../utils/cdn";
 
 export default function Cart() {
   const items = useCartStore((s) => s.items);
@@ -39,7 +40,7 @@ export default function Cart() {
           {items.map((item) => (
             <li key={item.variantId} className="flex gap-5 py-6">
               <Link to={`/product/${item.slug}`} className="shrink-0">
-                <img src={item.image} alt={item.name} className="h-36 w-28 bg-sand-light object-cover" />
+                <img src={cdn(item.image, 240)} alt={item.name} className="h-36 w-28 bg-sand-light object-cover" />
               </Link>
               <div className="flex flex-1 flex-col">
                 <div className="flex justify-between gap-4">
