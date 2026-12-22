@@ -4,12 +4,14 @@ import toast from "react-hot-toast";
 import { X, Send, Ruler, Bot, Check, HelpCircle } from "lucide-react";
 import api, { getErrorMessage } from "../../services/api";
 import { useAuthStore } from "../../store/authStore";
+import { useUnitStore } from "../../store/unitStore";
+import { fmtMeasure } from "../../utils/units";
+import UnitToggle from "../ui/UnitToggle";
 
 const LABELS = {
   height: "Height", weight: "Weight", chest: "Chest", waist: "Waist", hip: "Hip",
   shoulder: "Shoulder", sleeve: "Sleeve", length: "Body length", inseam: "Inseam",
 };
-const UNITS = { weight: "kg" };
 
 const GUIDE = [
   ["Chest", "Wrap the tape around the fullest part of your chest, under the arms. This is the full circle, not the width across."],
@@ -23,6 +25,8 @@ const GUIDE = [
 export default function SizeAdvisor({ product, open, onClose, onPickSize }) {
   const user = useAuthStore((s) => s.user);
   const updateProfile = useAuthStore((s) => s.updateProfile);
+  const unit = useUnitStore((s) => s.unit);
+  const example = unit === "in" ? "chest 40, sleeve 25, length 29" : "chest 100, sleeve 64, length 73";
   const saved = user?.body_measurements || {};
   const hasSaved = Object.keys(saved).length > 0;
 
@@ -31,8 +35,8 @@ export default function SizeAdvisor({ product, open, onClose, onPickSize }) {
       role: "assistant",
       greeting: true,
       content: hasSaved
-        ? `Hi! I found your saved measurements. Want me to recommend a size for the ${product.name} using them? You can also type new ones, like "chest 100, sleeve 64, length 73".`
-        : `Hi! I'm the Funoon Size Advisor. Tell me your measurements in cm or inches, for example "chest 100, sleeve 64, body length 73", and I'll find your best size for the ${product.name}.`,
+        ? `Hi! I found your saved measurements. Want me to recommend a size for the ${product.name} using them? You can also type new ones, like "${example}".`
+        : `Hi! I'm the Funoon Size Advisor. Tell me your measurements in cm or inches, for example "${example}", and I'll find your best size for the ${product.name}.`,
     },
   ]);
   const [measurements, setMeasurements] = useState(saved);
@@ -71,6 +75,7 @@ export default function SizeAdvisor({ product, open, onClose, onPickSize }) {
         message: msg,
         history,
         measurements,
+        unit,
       });
           if (!data.offtopic) {
         setMeasurements(data.measurements);
@@ -123,7 +128,10 @@ export default function SizeAdvisor({ product, open, onClose, onPickSize }) {
                   <p className="max-w-[200px] truncate text-xs text-white/60">{product.name}</p>
                 </div>
               </div>
-              <button onClick={onClose} aria-label="Close"><X size={22} /></button>
+              <div className="flex items-center gap-3">
+                <UnitToggle dark />
+                <button onClick={onClose} aria-label="Close"><X size={22} /></button>
+              </div>
             </div>
 
             {/* Captured measurements */}
@@ -132,7 +140,7 @@ export default function SizeAdvisor({ product, open, onClose, onPickSize }) {
                 <div className="flex flex-wrap items-center gap-2">
                   {entries.map(([k, v]) => (
                     <span key={k} className="bg-sand-light px-2.5 py-1 text-xs">
-                      {LABELS[k] || k}: <b>{v}</b> {UNITS[k] || "cm"}
+                      {LABELS[k] || k}: <b>{fmtMeasure(k, v, unit)}</b>
                     </span>
                   ))}
                   <button
@@ -259,7 +267,7 @@ export default function SizeAdvisor({ product, open, onClose, onPickSize }) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 maxLength={500}
-                placeholder="e.g. chest 100, sleeve 64, length 73"
+                placeholder={`e.g. ${example}`}
                 className="input flex-1"
               />
               <button disabled={busy || !input.trim()} className="bg-charcoal p-3.5 text-white transition hover:bg-sand hover:text-charcoal disabled:opacity-40" aria-label="Send">

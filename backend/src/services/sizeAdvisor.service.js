@@ -27,7 +27,7 @@ export const cleanMeasurements = (input) => {
 
 // ---------- Is this message about sizing at all? ----------
 const SIZING_WORDS =
-  /\b(size|sizes|fit|fits|fitting|recommend|suggest|measure|measurements?|chest|bust|waist|hips?|shoulders?|sleeves?|length|inseam|height|tall|weight|kg|cm|inch|inches|tight|loose|snug|small|medium|large|xs|xl|xxl|bigger|smaller|saved|which|slim|baggy|oversized)\b/i;
+  /\b(size|sizes|fit|fits|fitting|recommend|suggest|measure|measurements?|chest|bust|waist|hips?|shoulders?|sleeves?|length|inseam|height|tall|weight|kg|lb|lbs|pounds?|ft|feet|foot|cm|inch|inches|tight|loose|snug|small|medium|large|xs|xl|xxl|bigger|smaller|saved|which|slim|baggy|oversized)\b/i;
 const BARE_NUMBER = /^\s*\d{1,3}(\.\d+)?\s*(cm|in|inch|inches|")?\s*$/i;
 
 export const isSizingMessage = (message, extracted) =>
@@ -51,23 +51,46 @@ const NUMBER = String.raw`(\d{1,3}(?:\.\d+)?)`;
 const UNIT = String.raw`(?:\s*(cm|centimeters?|inch(?:es)?|in|"|kgs?|lbs?|pounds?)(?![a-z]))?`;
 const FILLER = String.raw`(?:\s*(?:is|are|=|:|of|about|around|approx\.?|-|,))*\s*`;
 
-const toCm = (key, value, unit) => {
+const toCm = (key, value, unit, preferred = "cm") => {
   if (/^(in|inch|inches|")$/.test(unit)) return value * 2.54;
   if (/^(lb|lbs|pound|pounds)$/.test(unit)) return value * 0.4536;
-  // No unit given: "chest 40" can only be inches, because 40 cm is impossible for a chest
-  if (!unit && key !== "weight") {
-    const [min, max] = MEASUREMENT_RANGES[key];
-    if (value < min && value * 2.54 >= min && value * 2.54 <= max) return value * 2.54;
+  if (!unit) {
+    // No unit typed: use what the customer has chosen to see (inches or cm)
+    if (preferred === "in") {
+      if (key === "weight") return value * 0.4536;
+      const [min, max] = MEASUREMENT_RANGES[key];
+      if (value * 2.54 >= min && value * 2.54 <= max) return value * 2.54;
+    }
+    // "chest 40" can only be inches, because 40 cm is impossible for a chest
+    if (key !== "weight") {
+      const [min, max] = MEASUREMENT_RANGES[key];
+      if (value < min && value * 2.54 >= min && value * 2.54 <= max) return value * 2.54;
+    }
   }
   return value;
 };
 
-export const regexExtract = (message) => {
-  let text = ` ${String(message).toLowerCase()} `;
+// Heights written as 5'9", 5 ft 9 in, 5ft or 5.9 feet
+const FEET_INCHES = /\b(\d)(?:\.(\d+))?\s*(?:'|ft\.?|feet|foot)\s*(?:(\d{1,2}(?:\.\d+)?)\s*(?:"|''|in\b|inch(?:es)?\b)?)?/;
+
+export const regexExtract = (message, preferred = "cm") => {
+  // curly quotes from phones -> plain quotes
+  let text = ` ${String(message).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')} `;
   const found = {};
 
+  // Feet and inches first (5'9", 5 ft 9 in)
+  const fi = text.match(FEET_INCHES);
+  if (fi) {
+    const feet = parseFloat(`${fi[1]}.${fi[2] || 0}`);
+    const inches = fi[3] ? parseFloat(fi[3]) : 0;
+    if (feet >= 3 && feet <= 7 && inches < 12) {
+      found.height = Math.round((feet * 12 + inches) * 2.54 * 10) / 10;
+      text = text.replace(fi[0], " ");
+    }
+  }
+
   const record = (key, m) => {
-    found[key] = Math.round(toCm(key, parseFloat(m[1]), (m[2] || "").toLowerCase()) * 10) / 10;
+    found[key] = Math.round(toCm(key, parseFloat(m[1]), (m[2] || "").toLowerCase(), preferred) * 10) / 10;
     text = text.replace(m[0], " "); // never match the same words twice
   };
 
@@ -180,7 +203,7 @@ export const recommendSize = ({ product, measurements, inStock }) => {
         if (d > 2) verdict = "longer";
         else if (d < -2) verdict = "shorter";
       }
-      return { measurement: LABEL[k], diff_cm: d, verdict };
+      return { measurement: LABEL[k], diff_cm: d, diff_in: round1(d / 2.54), verdict };
     });
 
   let alternative = null;
@@ -217,7 +240,23 @@ export const recommendSize = ({ product, measurements, inStock }) => {
 export const OFFTOPIC_REPLY =
   "I can only help with sizing and fit. Tell me your measurements, like chest 100, sleeve 64 and body length 73, and I'll find your best size.";
 
-export const fallbackReply = (product, r) => {
+export const offtopicReply = (unit = "cm") =>
+  unit === "in"
+    ? "I can only help with sizing and fit. Tell me your measurements, like chest 40, sleeve 25 and body length 29 (in inches), and I'll find your best size."
+    : OFFTOPIC_REPLY;
+
+// Shows stored cm/kg values in the unit the customer prefers, for the AI to quote
+export const displayMeasurements = (measurements, unit = "cm") =>
+  Object.fromEntries(
+    Object.entries(measurements).map(([k, v]) => [
+      k,
+      k === "weight"
+        ? unit === "in" ? `${Math.round(v * 2.2046)} lb` : `${v} kg`
+        : unit === "in" ? `${round1(v / 2.54)} in` : `${v} cm`,
+    ])
+  );
+
+export const fallbackReply = (product, r, unit = "cm") => {
   if (!r.ready) {
     if (r.reason === "no_chart") {
       return "This product doesn't have a size chart yet, so I can't recommend a size. Please contact us and we'll help.";
@@ -236,10 +275,10 @@ export const fallbackReply = (product, r) => {
       " " +
       issues
         .map((n) => {
-          const cm = Math.abs(n.diff_cm);
+          const amount = unit === "in" ? `${Math.abs(n.diff_in)} in` : `${Math.abs(n.diff_cm)} cm`;
           if (n.verdict === "snug") return `The ${n.measurement} may feel a little snug.`;
           if (n.verdict === "roomy") return `The ${n.measurement} will feel roomy.`;
-          return `The ${n.measurement} will be about ${cm} cm ${n.verdict}.`;
+          return `The ${n.measurement} will be about ${amount} ${n.verdict}.`;
         })
         .join(" ");
   }

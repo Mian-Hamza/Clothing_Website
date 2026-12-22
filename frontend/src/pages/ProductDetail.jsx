@@ -8,6 +8,9 @@ import { useCartStore } from "../store/cartStore";
 import { useUiStore } from "../store/uiStore";
 import { formatPrice } from "../utils/format";
 import { sortSizes } from "../utils/sizes";
+import { fmtLen } from "../utils/units";
+import { useUnitStore } from "../store/unitStore";
+import UnitToggle from "../components/ui/UnitToggle";
 import { MAX_QTY_PER_ITEM } from "../utils/constants";
 import QtySelector from "../components/ui/QtySelector";
 import ProductCard from "../components/ui/ProductCard";
@@ -55,6 +58,7 @@ export default function ProductDetail() {
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
   const [chartOpen, setChartOpen] = useState(false);
+  const unit = useUnitStore((s) => s.unit);
   const [advisorOpen, setAdvisorOpen] = useState(false);
   const [tryOnOpen, setTryOnOpen] = useState(false);
   const [section, setSection] = useState("description");
@@ -329,7 +333,12 @@ const images = colorImages.length
                 <h3 className="font-display text-2xl">Size chart</h3>
                 <button onClick={() => setChartOpen(false)} aria-label="Close"><X size={22} /></button>
               </div>
-              <p className="mb-6 text-sm text-charcoal/60">Body measurements in centimetres (cm).</p>
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-charcoal/60">
+                  Body measurements in {unit === "in" ? "inches (in)" : "centimetres (cm)"}.
+                </p>
+                <UnitToggle />
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[420px] bg-white text-sm">
                   <thead>
@@ -343,7 +352,7 @@ const images = colorImages.length
                       <tr key={row.size_label} className="border-b border-sand-light">
                         <td className="px-4 py-3 font-medium">{row.size_label}</td>
                         {chartCols.map(([key]) => (
-                          <td key={key} className="px-4 py-3">{row[key] != null ? Number(row[key]) : "–"}</td>
+                          <td key={key} className="px-4 py-3">{fmtLen(row[key], unit)}</td>
                         ))}
                       </tr>
                     ))}

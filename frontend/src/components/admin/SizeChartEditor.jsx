@@ -1,6 +1,9 @@
 import toast from "react-hot-toast";
 import { Plus} from "lucide-react";
 import TrashButton from "../ui/TrashButton";
+import UnitToggle from "../ui/UnitToggle";
+import UnitInput from "../ui/UnitInput";
+import { useUnitStore } from "../../store/unitStore";
 
 const COLS = [
   ["chest_cm", "Chest"], ["waist_cm", "Waist"], ["hip_cm", "Hip"], ["shoulder_cm", "Shoulder"],
@@ -28,6 +31,7 @@ const fromTemplate = (rows) =>
   }));
 
 export default function SizeChartEditor({ rows, onChange, variantSizes }) {
+  const unit = useUnitStore((s) => s.unit);
   const update = (i, key, value) => onChange(rows.map((r, n) => (n === i ? { ...r, [key]: value } : r)));
 
   const syncSizes = () => {
@@ -39,10 +43,14 @@ export default function SizeChartEditor({ rows, onChange, variantSizes }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-charcoal/60">
-        Body measurements in <b>cm</b> for each size. The AI Size Advisor reads this table, so accurate numbers mean better
-        recommendations. Chest, waist and hip are full circumference.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-xl text-sm text-charcoal/60">
+          Body measurements in <b>{unit === "in" ? "inches" : "cm"}</b> for each size. Type them in whichever unit you
+          like: they are stored in cm and customers can view the chart in cm or inches. The AI Size Advisor reads this
+          table, so accurate numbers mean better recommendations. Chest, waist and hip are full circumference.
+        </p>
+        <UnitToggle />
+      </div>
 
       <div className="flex flex-wrap gap-2">
         {Object.entries(TEMPLATES).map(([name, data]) => (
@@ -65,7 +73,7 @@ export default function SizeChartEditor({ rows, onChange, variantSizes }) {
             <thead className="text-xs uppercase tracking-widest text-charcoal/50">
               <tr>
                 <th className="pb-2 pr-2 font-normal">Size</th>
-                {COLS.map(([k, label]) => <th key={k} className="pb-2 pr-2 font-normal">{label}</th>)}
+                {COLS.map(([k, label]) => <th key={k} className="pb-2 pr-2 font-normal">{label} ({unit})</th>)}
                 <th />
               </tr>
             </thead>
@@ -75,7 +83,7 @@ export default function SizeChartEditor({ rows, onChange, variantSizes }) {
                   <td className="py-2 pr-2"><input value={r.size_label} onChange={(e) => update(i, "size_label", e.target.value)} className="input !w-16 !px-2 !py-2" /></td>
                   {COLS.map(([k]) => (
                     <td key={k} className="py-2 pr-2">
-                      <input type="number" step="0.1" min="0" value={r[k]} onChange={(e) => update(i, k, e.target.value)} className="input !w-20 !px-2 !py-2" />
+                      <UnitInput unit={unit} value={r[k]} onChange={(v) => update(i, k, v)} className="input !w-20 !px-2 !py-2" />
                     </td>
                   ))}
                   <td className="py-2 text-right">
