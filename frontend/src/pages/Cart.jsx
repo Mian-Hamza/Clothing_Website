@@ -10,9 +10,14 @@ import { formatPrice } from "../utils/format";
 import { FREE_SHIPPING_ABOVE, MAX_QTY_PER_ITEM } from "../utils/constants";
 import QtySelector from "../components/ui/QtySelector";
 import { cdn } from "../utils/cdn";
+import useFreshCartImages from "../hooks/useFreshCartImages";
+
+
+const FALLBACK_IMAGE = "https://placehold.co/400x500/E3D5C3/171717?text=Funoon";
 
 export default function Cart() {
   const items = useCartStore((s) => s.items);
+  useFreshCartImages(true);
   const updateQty = useCartStore((s) => s.updateQty);
   const removeItem = useCartStore((s) => s.removeItem);
   const subtotal = useCartStore(selectCartSubtotal);
@@ -40,7 +45,7 @@ export default function Cart() {
           {items.map((item) => (
             <li key={item.variantId} className="flex gap-5 py-6">
               <Link to={`/product/${item.slug}`} className="shrink-0">
-                <img src={cdn(item.image, 240)} alt={item.name} className="h-36 w-28 bg-sand-light object-cover" />
+                <img src={cdn(item.image, 240)} alt={item.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = FALLBACK_IMAGE; }} className="h-36 w-28 bg-sand-light object-cover" />
               </Link>
               <div className="flex flex-1 flex-col">
                 <div className="flex justify-between gap-4">

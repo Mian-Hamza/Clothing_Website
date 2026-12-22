@@ -41,6 +41,12 @@ export const useCartStore = create(
       removeItem: (variantId) =>
         set((state) => ({ items: state.items.filter((i) => i.variantId !== variantId) })),
 
+      // Refresh saved image addresses: { [variantId]: url }
+      setImages: (map) =>
+        set((state) => ({
+          items: state.items.map((i) => (map[i.variantId] ? { ...i, image: map[i.variantId] } : i)),
+        })),
+
       clear: () => set({ items: [] }),
     }),
     { name: "funoon_cart" }

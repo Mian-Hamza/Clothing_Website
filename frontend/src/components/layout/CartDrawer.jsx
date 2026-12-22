@@ -1,3 +1,4 @@
+
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -8,6 +9,7 @@ import { useUiStore } from "../../store/uiStore";
 import { formatPrice } from "../../utils/format";
 import { FREE_SHIPPING_ABOVE } from "../../utils/constants";
 import TrashButton from "../ui/TrashButton";
+import useFreshCartImages from "../../hooks/useFreshCartImages";
 import { playCelebration } from "../../utils/sounds";
 import SoundToggle from "../ui/SoundToggle";
 import { cdn } from "../../utils/cdn";
@@ -39,22 +41,24 @@ const celebrate = (drawerEl) => {
   }, 260);
 };
 
-// Progress bar colours: red at the start, yellow once you're well on the way, green when free shipping is unlocked
+// Progress bar colours
 const BAR_RED = "#EF4444";
 const BAR_YELLOW = "#F5B301";
 const BAR_GREEN = "#16A34A";
-const YELLOW_FROM = 40; // percent of the way to free shipping
+const YELLOW_FROM = 40;
+const FALLBACK_IMAGE = "https://placehold.co/400x500/E3D5C3/171717?text=Funoon";
 
 export default function CartDrawer() {
   const { cartOpen, closeCart } = useUiStore();
   const items = useCartStore((s) => s.items);
+  useFreshCartImages(cartOpen);
   const updateQty = useCartStore((s) => s.updateQty);
   const removeItem = useCartStore((s) => s.removeItem);
   const subtotal = useCartStore(selectCartSubtotal);
 
   const drawerRef = useRef(null);
   const unlocked = items.length > 0 && subtotal >= FREE_SHIPPING_ABOVE;
-  const wasUnlocked = useRef(unlocked); // starts equal, so no celebration on page load
+  const wasUnlocked = useRef(unlocked);
   const pending = useRef(false);
 
   // Lock page scroll while the drawer is open
@@ -65,8 +69,7 @@ export default function CartDrawer() {
     };
   }, [cartOpen]);
 
-  // Celebrate when free shipping is newly unlocked. If the drawer is closed at that
-  // moment, the celebration waits and plays when the drawer opens.
+  // Celebrate when free shipping is newly unlocked
   useEffect(() => {
     if (unlocked && !wasUnlocked.current) pending.current = true;
     if (!unlocked) pending.current = false;
@@ -96,6 +99,7 @@ export default function CartDrawer() {
             className="fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-sm"
             onClick={closeCart}
           />
+
           <motion.aside
             ref={drawerRef}
             initial={{ x: "100%" }}
@@ -123,61 +127,64 @@ export default function CartDrawer() {
                 <ShoppingBag size={44} className="text-sand" />
                 <p className="font-display text-xl">Your cart is empty</p>
                 <p className="text-sm text-charcoal/60">Discover something you'll love.</p>
-                <Link to="/shop" onClick={closeCart} className="btn-primary mt-2">Start shopping</Link>
+                <Link to="/shop" onClick={closeCart} className="btn-primary mt-2">
+                  Start shopping
+                </Link>
               </div>
             ) : (
               <>
-               {/* Free shipping progress */}
-<div className="px-6 pt-5">
-  <AnimatePresence mode="wait" initial={false}>
-    {unlocked ? (
-      <motion.button
-        key="unlocked"
-        type="button"
-        onClick={() => celebrate(drawerRef.current)}
-        initial={{ opacity: 0, y: 6, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0 }}
-        title="Celebrate again"
-        className="mb-3 flex w-full items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5 text-left text-xs transition-colors duration-200 hover:border-green-300 hover:bg-green-100"
-      >
-        <motion.span
-          animate={{ rotate: [0, -16, 16, -10, 10, 0] }}
-          transition={{ duration: 0.9, delay: 0.35 }}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-600 text-white"
-        >
-          <PartyPopper size={16} />
-        </motion.span>
-        <span className="font-medium text-green-900">You've unlocked free shipping!</span>
-        <span className="ml-auto whitespace-nowrap text-[10px] uppercase tracking-widest text-green-700">
-          Tap to celebrate
-        </span>
-      </motion.button>
-    ) : (
-      <motion.p
-        key="more"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="mb-2.5 text-xs text-charcoal/70"
-      >
-        Add <span className="font-medium text-charcoal">{formatPrice(remaining)}</span> more for free shipping
-      </motion.p>
-    )}
-  </AnimatePresence>
+                {/* Free shipping progress */}
+                <div className="px-6 pt-5">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {unlocked ? (
+                      <motion.button
+                        key="unlocked"
+                        type="button"
+                        onClick={() => celebrate(drawerRef.current)}
+                        initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        title="Celebrate again"
+                        className="mb-3 flex w-full items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5 text-left text-xs transition-colors duration-200 hover:border-green-300 hover:bg-green-100"
+                      >
+                        <motion.span
+                          animate={{ rotate: [0, -16, 16, -10, 10, 0] }}
+                          transition={{ duration: 0.9, delay: 0.35 }}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-600 text-white"
+                        >
+                          <PartyPopper size={16} />
+                        </motion.span>
+                        <span className="font-medium text-green-900">
+                          You've unlocked free shipping!
+                        </span>
+                        <span className="ml-auto whitespace-nowrap text-[10px] uppercase tracking-widest text-green-700">
+                          Tap to celebrate
+                        </span>
+                      </motion.button>
+                    ) : (
+                      <motion.p
+                        key="more"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="mb-2.5 text-xs text-charcoal/70"
+                      >
+                        Add <span className="font-medium text-charcoal">{formatPrice(remaining)}</span> more for free shipping
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
 
-  <div className="h-1.5 overflow-hidden bg-sand-light">
-    <motion.div
-      initial={false}
-      animate={{ width: `${progress}%`, backgroundColor: barColor }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="relative h-full overflow-hidden"
-    >
-      {/* shimmer runs on every colour */}
-      <span className="animate-shimmer absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent" />
-    </motion.div>
-  </div>
-</div>
+                  <div className="h-1.5 overflow-hidden bg-sand-light">
+                    <motion.div
+                      initial={false}
+                      animate={{ width: `${progress}%`, backgroundColor: barColor }}
+                      transition={{ duration: 0.6, ease: "easeOut" }}
+                      className="relative h-full overflow-hidden"
+                    >
+                      <span className="animate-shimmer absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent" />
+                    </motion.div>
+                  </div>
+                </div>
 
                 <ul className="flex-1 divide-y divide-sand-light overflow-y-auto px-6 py-2">
                   <AnimatePresence initial={false}>
@@ -190,11 +197,21 @@ export default function CartDrawer() {
                         className="flex gap-4 py-5"
                       >
                         <Link to={`/product/${item.slug}`} onClick={closeCart} className="shrink-0">
-                          <img src={cdn(item.image, 240)} alt={item.name} className="h-28 w-[88px] bg-sand-light object-cover" />
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = FALLBACK_IMAGE; }}
+                            className="h-28 w-[88px] bg-sand-light object-cover"
+                          />
                         </Link>
+
                         <div className="flex flex-1 flex-col">
                           <div className="flex items-start justify-between gap-2">
-                            <Link to={`/product/${item.slug}`} onClick={closeCart} className="font-display text-lg leading-tight">
+                            <Link
+                              to={`/product/${item.slug}`}
+                              onClick={closeCart}
+                              className="font-display text-lg leading-tight"
+                            >
                               {item.name}
                             </Link>
                             <TrashButton
@@ -203,7 +220,10 @@ export default function CartDrawer() {
                               className="-mr-2 -mt-1.5 shrink-0"
                             />
                           </div>
-                          <p className="mt-1 text-xs text-charcoal/60">{item.size} · {item.color}</p>
+
+                          <p className="mt-1 text-xs text-charcoal/60">
+                            {item.size} · {item.color}
+                          </p>
 
                           <div className="mt-auto flex items-center justify-between">
                             <div className="flex items-center border border-sand-light bg-white">
@@ -225,7 +245,9 @@ export default function CartDrawer() {
                                 <Plus size={14} />
                               </button>
                             </div>
-                            <p className="text-sm font-medium">{formatPrice(item.price * item.quantity)}</p>
+                            <p className="text-sm font-medium">
+                              {formatPrice(item.price * item.quantity)}
+                            </p>
                           </div>
                         </div>
                       </motion.li>
@@ -239,11 +261,17 @@ export default function CartDrawer() {
                     <span className="font-medium">{formatPrice(subtotal)}</span>
                   </div>
                   <p className="mb-4 text-xs text-charcoal/50">
-                    {unlocked ? "Free shipping applied at checkout." : "Shipping is calculated at checkout."}
+                    {unlocked
+                      ? "Free shipping applied at checkout."
+                      : "Shipping is calculated at checkout."}
                   </p>
                   <div className="grid gap-3">
-                    <Link to="/checkout" onClick={closeCart} className="btn-primary">Checkout</Link>
-                    <Link to="/cart" onClick={closeCart} className="btn-outline">View cart</Link>
+                    <Link to="/checkout" onClick={closeCart} className="btn-primary">
+                      Checkout
+                    </Link>
+                    <Link to="/cart" onClick={closeCart} className="btn-outline">
+                      View cart
+                    </Link>
                   </div>
                 </div>
               </>
