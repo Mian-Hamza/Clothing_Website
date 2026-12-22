@@ -14,8 +14,11 @@ const assertProductionConfig = () => {
   if (secret.length < 32 || /change_this/i.test(secret)) problems.push("JWT_SECRET must be a long random string (32+ characters)");
   if (!process.env.DATABASE_URL) problems.push("DATABASE_URL is not set");
   if (!process.env.CLIENT_URL) problems.push("CLIENT_URL is not set");
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+    problems.push("CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET are not set (product images could not be stored)");
+  }
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    problems.push("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set (uploads would be lost on every restart)");
+    problems.push("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set (try-on previews could not be stored)");
   }
   if (problems.length) {
     console.error("Refusing to start. Fix these environment variables:\n - " + problems.join("\n - "));
