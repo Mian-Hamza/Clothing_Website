@@ -10,9 +10,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..", "..");
 const LOCAL_PUBLIC = path.join(ROOT, "uploads", "products");
 const LOCAL_PRIVATE = path.join(ROOT, "storage", "tryon", "results");
-fs.mkdirSync(LOCAL_PUBLIC, { recursive: true });
-fs.mkdirSync(LOCAL_PRIVATE, { recursive: true });
-
+if (!process.env.VERCEL) {
+  fs.mkdirSync(LOCAL_PUBLIC, { recursive: true });
+  fs.mkdirSync(LOCAL_PRIVATE, { recursive: true });
+}
 // Read lazily, so the values are there even though .env loads after imports
 const env = (k, fallback = "") => process.env[k] || fallback;
 
