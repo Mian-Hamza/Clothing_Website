@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MotionConfig, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Banknote, RefreshCcw, Ruler, Sparkles, Truck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Banknote, RefreshCcw, Ruler, Gem, Shirt, Truck } from "lucide-react"
 import api from "../services/api";
 import ProductCard from "../components/ui/ProductCard";
 import ProductGridSkeleton from "../components/ui/ProductGridSkeleton";
@@ -104,7 +104,7 @@ function Marquee() {
       {MARQUEE.map((t) => (
         <li key={t} className="flex items-center gap-10 whitespace-nowrap text-xs uppercase tracking-luxe">
           <span>{t}</span>
-          <Sparkles size={14} />
+          <Gem size={14} />
         </li>
       ))}
     </ul>
@@ -132,7 +132,7 @@ function SpinBadge() {
           </textPath>
         </text>
       </svg>
-      <Sparkles size={22} className="text-sand" />
+      <Shirt size={22} className="text-sand" />
     </div>
   );
 }
@@ -356,7 +356,7 @@ export default function Home() {
             <img src={storyImage} alt="" loading="lazy" className="relative aspect-[4/5] w-full bg-sand-light object-cover" />
             <div className="animate-float absolute -right-5 top-10" style={{ "--dur": "7s", "--float": "10px" }}>
               <div className="flex items-center gap-3 rounded-2xl bg-charcoal px-4 py-3 text-white shadow-soft">
-                <Sparkles size={18} className="text-sand" />
+               <Shirt size={18} className="text-sand" />
                 <p className="text-xs uppercase tracking-widest">New season</p>
               </div>
             </div>

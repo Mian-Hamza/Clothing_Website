@@ -1,7 +1,7 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import api from "../services/api";
 import ProductCard from "../components/ui/ProductCard";
 import ProductGridSkeleton from "../components/ui/ProductGridSkeleton";
@@ -14,6 +14,71 @@ const SORT_OPTIONS = [
   { value: "price_desc", label: "Price: High to Low" },
   { value: "name", label: "Name: A to Z" },
 ];
+
+// A button that opens a small panel (closes on outside click or Esc)
+function Menu({ label, value, active, align = "left", width = "w-60", children }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="true" aria-expanded={open}
+        className={`flex items-center gap-2 border px-4 py-2.5 text-sm transition ${
+          active ? "border-charcoal bg-charcoal text-white" : "border-sand-light bg-white hover:border-charcoal"
+        }`}
+      >
+        <span className="text-xs uppercase tracking-widest">{label}</span>
+        {value && <span className="font-medium">{value}</span>}
+        <ChevronDown size={14} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            data-flat
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.15 }}
+            className={`absolute top-full z-30 mt-2 border border-sand-light bg-white p-2 shadow-soft ${
+              align === "right" ? "right-0" : "left-0"
+            } ${width}`}
+          >
+            {children(() => setOpen(false))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+const Option = ({ selected, onClick, count, children }) => (
+  <button
+    type="button" onClick={onClick}
+    className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition hover:bg-beige ${
+      selected ? "font-medium" : "text-charcoal/80"
+    }`}
+  >
+    <span>
+      {children}
+      {count !== undefined && <span className="ml-1 text-charcoal/40">({count})</span>}
+    </span>
+    {selected && <Check size={15} className="text-sand-dark" />}
+  </button>
+);
 
 export default function Shop() {
   const [params, setParams] = useSearchParams();
@@ -31,7 +96,6 @@ export default function Shop() {
   const minPrice = params.get("min_price") || "";
   const maxPrice = params.get("max_price") || "";
   const featured = params.get("featured") === "true";
-  const page = Number(params.get("page")) || 1;
 
   const [priceMin, setPriceMin] = useState(minPrice);
   const [priceMax, setPriceMax] = useState(maxPrice);
@@ -44,7 +108,6 @@ export default function Shop() {
     api.get("/categories").then(({ data }) => setCategories(data.categories)).catch(() => {});
   }, []);
 
-  // Fetch whenever any URL parameter changes
   const queryString = params.toString();
   useEffect(() => {
     let ignore = false;
@@ -82,6 +145,14 @@ export default function Shop() {
     setFiltersOpen(false);
   };
 
+  const clearPrice = () => {
+    const next = new URLSearchParams(params);
+    next.delete("min_price");
+    next.delete("max_price");
+    next.delete("page");
+    setParams(next);
+  };
+
   const goToPage = (p) => {
     const next = new URLSearchParams(params);
     next.set("page", String(p));
@@ -96,6 +167,8 @@ export default function Shop() {
 
   const activeCategory = categories.find((c) => c.slug === category);
   const title = search ? `Results for “${search}”` : activeCategory?.name || (featured ? "Featured" : "All Products");
+  const sortLabel = SORT_OPTIONS.find((o) => o.value === sort)?.label || "Newest";
+  const priceLabel = minPrice || maxPrice ? `Rs. ${minPrice || 0} – ${maxPrice || "any"}` : "";
 
   const chips = [
     category && { key: "category", label: activeCategory?.name || category },
@@ -108,6 +181,7 @@ export default function Shop() {
 
   const sectionTitle = "mb-4 text-xs uppercase tracking-luxe text-sand-dark";
 
+  // Used only in the mobile drawer
   const filtersPanel = (
     <div className="space-y-10">
       <div>
@@ -115,9 +189,7 @@ export default function Shop() {
         <ul className="space-y-3 text-sm">
           <li>
             <button onClick={() => { setParam("category", ""); setFiltersOpen(false); }}
-              className={!category ? "font-medium underline underline-offset-4" : "text-charcoal/70 hover:text-charcoal"}>
-              All
-            </button>
+              className={!category ? "font-medium underline underline-offset-4" : "text-charcoal/70 hover:text-charcoal"}>All</button>
           </li>
           {categories.map((c) => (
             <li key={c.id}>
@@ -129,7 +201,6 @@ export default function Shop() {
           ))}
         </ul>
       </div>
-
       <div>
         <h4 className={sectionTitle}>Size</h4>
         <div className="flex flex-wrap gap-2">
@@ -137,21 +208,16 @@ export default function Shop() {
             <button key={s} onClick={() => { setParam("size", size === s ? "" : s); setFiltersOpen(false); }}
               className={`h-10 min-w-10 border px-3 text-sm transition ${
                 size === s ? "border-charcoal bg-charcoal text-white" : "border-sand-light bg-white hover:border-charcoal"
-              }`}>
-              {s}
-            </button>
+              }`}>{s}</button>
           ))}
         </div>
       </div>
-
       <div>
         <h4 className={sectionTitle}>Price (PKR)</h4>
         <div className="flex items-center gap-2">
-          <input type="number" min="0" placeholder="Min" value={priceMin}
-            onChange={(e) => setPriceMin(e.target.value)} className="input !px-3 !py-2" />
+          <input type="number" min="0" placeholder="Min" value={priceMin} onChange={(e) => setPriceMin(e.target.value)} className="input !px-3 !py-2" />
           <span className="text-charcoal/40">–</span>
-          <input type="number" min="0" placeholder="Max" value={priceMax}
-            onChange={(e) => setPriceMax(e.target.value)} className="input !px-3 !py-2" />
+          <input type="number" min="0" placeholder="Max" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} className="input !px-3 !py-2" />
         </div>
         <button onClick={applyPrice} className="btn-outline mt-3 w-full !py-2">Apply</button>
       </div>
@@ -160,7 +226,6 @@ export default function Shop() {
 
   return (
     <>
-      {/* Page header */}
       <section className="border-b border-sand-light bg-white">
         <div className="container-page py-12 text-center">
           <p className="mb-2 text-xs uppercase tracking-luxe text-sand-dark">Funoon</p>
@@ -172,69 +237,120 @@ export default function Shop() {
       </section>
 
       <div className="container-page py-10">
-        {/* Toolbar */}
+        {/* Top bar: filters beside Sort by */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <p className="text-sm text-charcoal/60">
+            {loading ? "Loading..." : `${pagination.total} product${pagination.total === 1 ? "" : "s"}`}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {/* large screens: dropdowns */}
+            <div className="hidden items-center gap-3 lg:flex">
+              <Menu label="Category" value={activeCategory?.name} active={Boolean(category)}>
+                {(close) => (
+                  <>
+                    <Option selected={!category} onClick={() => { setParam("category", ""); close(); }}>All</Option>
+                    {categories.map((c) => (
+                      <Option key={c.id} selected={category === c.slug} count={c.product_count}
+                        onClick={() => { setParam("category", c.slug); close(); }}>
+                        {c.name}
+                      </Option>
+                    ))}
+                  </>
+                )}
+              </Menu>
+
+              <Menu label="Size" value={size} active={Boolean(size)} width="w-64">
+                {(close) => (
+                  <div className="p-1">
+                    <div className="flex flex-wrap gap-2">
+                      {STANDARD_SIZES.map((s) => (
+                        <button key={s} type="button" onClick={() => { setParam("size", size === s ? "" : s); close(); }}
+                          className={`h-10 min-w-10 border px-3 text-sm transition ${
+                            size === s ? "border-charcoal bg-charcoal text-white" : "border-sand-light bg-white hover:border-charcoal"
+                          }`}>{s}</button>
+                      ))}
+                    </div>
+                    {size && (
+                      <button type="button" onClick={() => { setParam("size", ""); close(); }}
+                        className="mt-3 text-xs uppercase tracking-widest text-charcoal/60 underline underline-offset-4">
+                        Clear size
+                      </button>
+                    )}
+                  </div>
+                )}
+              </Menu>
+
+              <Menu label="Price" value={priceLabel} active={Boolean(minPrice || maxPrice)} width="w-72">
+                {(close) => (
+                  <div className="p-2">
+                    <div className="flex items-center gap-2">
+                      <input type="number" min="0" placeholder="Min" value={priceMin} onChange={(e) => setPriceMin(e.target.value)} className="input !px-3 !py-2" />
+                      <span className="text-charcoal/40">–</span>
+                      <input type="number" min="0" placeholder="Max" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} className="input !px-3 !py-2" />
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <button type="button" onClick={() => { clearPrice(); close(); }} className="btn-outline !py-2 !text-xs">Clear</button>
+                      <button type="button" onClick={() => { applyPrice(); close(); }} className="btn-primary !py-2 !text-xs">Apply</button>
+                    </div>
+                  </div>
+                )}
+              </Menu>
+            </div>
+
+            {/* small screens: filters drawer button */}
             <button onClick={() => setFiltersOpen(true)}
-              className="flex items-center gap-2 border border-charcoal px-4 py-2 text-xs uppercase tracking-widest lg:hidden">
+              className="flex items-center gap-2 border border-charcoal px-4 py-2.5 text-xs uppercase tracking-widest lg:hidden">
               <SlidersHorizontal size={14} /> Filters
             </button>
-            <p className="text-sm text-charcoal/60">
-              {loading ? "Loading..." : `${pagination.total} product${pagination.total === 1 ? "" : "s"}`}
-            </p>
-          </div>
 
-          <div className="flex items-center gap-3">
-            <label htmlFor="sort" className="hidden text-xs uppercase tracking-widest text-charcoal/60 sm:block">Sort by</label>
-            <select id="sort" value={sort} onChange={(e) => setParam("sort", e.target.value === "newest" ? "" : e.target.value)}
-              className="border border-sand-light bg-white px-4 py-2 text-sm focus:border-charcoal focus:outline-none">
-              {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            <span className="hidden h-7 w-px bg-sand-light lg:block" />
+
+            <Menu label="Sort by" value={sortLabel} active={false} align="right" width="w-56">
+              {(close) =>
+                SORT_OPTIONS.map((o) => (
+                  <Option key={o.value} selected={sort === o.value}
+                    onClick={() => { setParam("sort", o.value === "newest" ? "" : o.value); close(); }}>
+                    {o.label}
+                  </Option>
+                ))
+              }
+            </Menu>
           </div>
         </div>
 
-        {/* Active filter chips */}
         {chips.length > 0 && (
           <div className="mb-8 flex flex-wrap items-center gap-2">
             {chips.map((c) => (
-              <button key={c.key} onClick={() => setParam(c.key, "")}
-                className="flex items-center gap-2 bg-sand-light px-3 py-1.5 text-xs hover:bg-sand">
+              <button key={c.key} onClick={() => setParam(c.key, "")} className="flex items-center gap-2 bg-sand-light px-3 py-1.5 text-xs hover:bg-sand">
                 {c.label} <X size={12} />
               </button>
             ))}
-            <button onClick={clearAll} className="ml-2 text-xs uppercase tracking-widest text-charcoal/60 underline underline-offset-4">
-              Clear all
-            </button>
+            <button onClick={clearAll} className="ml-2 text-xs uppercase tracking-widest text-charcoal/60 underline underline-offset-4">Clear all</button>
           </div>
         )}
 
-        <div className="grid gap-12 lg:grid-cols-[220px_1fr]">
-          <aside className="hidden lg:block">{filtersPanel}</aside>
-
-          <div>
-            {loading ? (
-              <ProductGridSkeleton count={6} className="grid-cols-2 xl:grid-cols-3" />
-            ) : error ? (
-              <div className="py-20 text-center">
-                <p className="mb-4 text-charcoal/60">We couldn't load the products. Please try again.</p>
-                <button onClick={() => setParams(new URLSearchParams(params))} className="btn-outline">Retry</button>
-              </div>
-            ) : products.length === 0 ? (
-              <div className="py-20 text-center">
-                <p className="font-display text-2xl">No products found</p>
-                <p className="mb-6 mt-2 text-sm text-charcoal/60">Try changing or clearing your filters.</p>
-                <button onClick={clearAll} className="btn-primary">Clear filters</button>
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3">
-                  {products.map((p) => <ProductCard key={p.id} product={p} />)}
-                </div>
-                <Pagination page={pagination.page} pages={pagination.pages} onChange={goToPage} />
-              </>
-            )}
+        {loading ? (
+          <ProductGridSkeleton count={8} className="grid-cols-2 md:grid-cols-3 xl:grid-cols-4" />
+        ) : error ? (
+          <div className="py-20 text-center">
+            <p className="mb-4 text-charcoal/60">We couldn't load the products. Please try again.</p>
+            <button onClick={() => setParams(new URLSearchParams(params))} className="btn-outline">Retry</button>
           </div>
-        </div>
+        ) : products.length === 0 ? (
+          <div className="py-20 text-center">
+            <p className="font-display text-2xl">No products found</p>
+            <p className="mb-6 mt-2 text-sm text-charcoal/60">Try changing or clearing your filters.</p>
+            <button onClick={clearAll} className="btn-primary">Clear filters</button>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4">
+              {products.map((p) => <ProductCard key={p.id} product={p} />)}
+            </div>
+            <Pagination page={pagination.page} pages={pagination.pages} onChange={goToPage} />
+          </>
+        )}
       </div>
 
       {/* Mobile filter drawer */}

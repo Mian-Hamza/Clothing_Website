@@ -2,7 +2,7 @@ import { useState } from "react";
 import { NavLink, Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
-import { LayoutDashboard, Shirt, ClipboardList, Tags, BarChart3, Store, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, Shirt, ClipboardList, Tags, BarChart3, Store, LogOut, Menu, X, Star } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import SoundToggle from "../ui/SoundToggle";
 
@@ -12,6 +12,7 @@ const NAV = [
   { to: "/admin/products", label: "Products", icon: Shirt },
   { to: "/admin/categories", label: "Categories", icon: Tags },
   { to: "/admin/reports", label: "Reports", icon: BarChart3 },
+    { to: "/admin/reviews", label: "Reviews", icon: Star },
 ];
 
 export default function AdminLayout() {

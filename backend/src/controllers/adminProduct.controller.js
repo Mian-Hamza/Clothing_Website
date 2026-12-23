@@ -36,6 +36,7 @@ const parseProductBody = (b, partial = false) => {
   }
   if (b.description !== undefined) out.description = cleanString(b.description, 5000) || null;
   if (b.fabric !== undefined) out.fabric = cleanString(b.fabric, 150) || null;
+    if (b.care !== undefined) out.care = cleanString(b.care, 3000) || null;
 
   if (b.fit_type !== undefined) {
     if (!FIT_TYPES.includes(b.fit_type)) throw new HttpError(400, "Invalid fit type");
@@ -80,6 +81,8 @@ const parseImages = (list) => {
   return images;
 };
 
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
 const parseVariants = (list) => {
   if (!Array.isArray(list)) throw new HttpError(400, "variants must be an array");
   const seen = new Set();
@@ -93,6 +96,7 @@ const parseVariants = (list) => {
     return {
       size,
       color,
+            color_hex: HEX.test(String(v.color_hex || "").trim()) ? String(v.color_hex).trim().toUpperCase() : null,
       sku: cleanString(v.sku, 60) || null,
       stock: Math.floor(num(v.stock ?? 0, "stock", { max: 100000 })),
       price_override:
@@ -138,15 +142,16 @@ const saveImages = async (client, productId, images) => {
 const saveVariants = async (client, productId, slug, variants) => {
   for (const v of variants) {
     const generatedSku = `${slug}-${v.size}-${v.color}`.toUpperCase().replace(/[^A-Z0-9]+/g, "-");
-    await client.query(
-      `INSERT INTO product_variants (product_id, size, color, sku, stock, price_override)
-       VALUES ($1,$2,$3, COALESCE($4,$5), $6, $7)
+     await client.query(
+      `INSERT INTO product_variants (product_id, size, color, sku, stock, price_override, color_hex)
+       VALUES ($1,$2,$3, COALESCE($4,$5), $6, $7, $8)
        ON CONFLICT (product_id, size, color) DO UPDATE
          SET stock          = EXCLUDED.stock,
              price_override = EXCLUDED.price_override,
+             color_hex      = EXCLUDED.color_hex,
              sku            = COALESCE($4, product_variants.sku),
              is_active      = TRUE`,
-      [productId, v.size, v.color, v.sku, generatedSku, v.stock, v.price_override]
+      [productId, v.size, v.color, v.sku, generatedSku, v.stock, v.price_override, v.color_hex]
     );
   }
   // Variants removed in the editor are deactivated (kept for old orders)

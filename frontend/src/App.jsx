@@ -29,6 +29,7 @@ const AdminOrders = lazy(() => import("./pages/admin/Orders"));
 const ProductForm = lazy(() => import("./pages/admin/ProductForm"));
 const Categories = lazy(() => import("./pages/admin/Categories"));
 const Reports = lazy(() => import("./pages/admin/Reports"));
+const Reviews = lazy(() => import("./pages/admin/Reviews"));
 
 export default function App() {
   const init = useAuthStore((s) => s.init);
@@ -72,6 +73,7 @@ export default function App() {
               <Route path="products/:id" element={<ProductForm />} />
               <Route path="categories" element={<Categories />} />
               <Route path="reports" element={<Reports />} />
+              <Route path="reviews" element={<Reviews />} />
             </Route>
           </Route>
         </Routes>

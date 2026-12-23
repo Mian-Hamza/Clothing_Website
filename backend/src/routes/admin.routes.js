@@ -14,6 +14,7 @@ import {
   adminUpdateOrderStatus,
 } from "../controllers/order.controller.js";
 import { analytics, orderCounts, exportCsv } from "../controllers/analytics.controller.js";
+import { adminListReviews, adminSetReviewHidden, adminDeleteReview } from "../controllers/review.controller.js";
 
 const router = Router();
 router.use(protect, adminOnly); // everything below is admin only
@@ -35,5 +36,9 @@ router.get("/orders", adminListOrders);
 router.get("/orders/counts", orderCounts);
 router.get("/orders/:id", adminGetOrder);
 router.patch("/orders/:id/status", adminUpdateOrderStatus);
+// Reviews
+router.get("/reviews", adminListReviews);
+router.patch("/reviews/:id", adminSetReviewHidden);
+router.delete("/reviews/:id", adminDeleteReview);
 
 export default router;

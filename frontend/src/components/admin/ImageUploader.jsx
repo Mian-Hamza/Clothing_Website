@@ -6,17 +6,31 @@ import { Upload, Star, ChevronLeft, ChevronRight } from "lucide-react";
 import api, { getErrorMessage } from "../../services/api";
 import TrashButton from "../ui/TrashButton";
 
-const TYPES = ["image/jpeg", "image/png", "image/webp"];
+const TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/jxl"
+];
 
 const MAX_SIDE = 3000;
 
-// JPEG XL files can't be read by the server (or by every browser),
-// so they are decoded here in the browser and uploaded as WEBP.
-const isJxl = (f) => f.type === "image/jxl" || /\.jxl$/i.test(f.name);
+// JPEG XL files are decoded in the browser and converted to WEBP
+// before uploading, so the backend does not need JXL support.
+const isJxl = (f) =>
+  f.type === "image/jxl" || /\.jxl$/i.test(f.name);
+
+// Validate supported image formats, including files with an empty MIME type.
+const okFile = (f) =>
+  TYPES.includes(f.type) ||
+  isJxl(f) ||
+  (!f.type && /\.(avif|jxl)$/i.test(f.name));
 
 const jxlToWebp = async (file) => {
   const { decode } = await import("@jsquash/jxl");
   const img = await decode(await file.arrayBuffer());
+
   if (!img) throw new Error("decode failed");
 
   const source = document.createElement("canvas");
@@ -24,23 +38,38 @@ const jxlToWebp = async (file) => {
   source.height = img.height;
   source.getContext("2d").putImageData(img, 0, 0);
 
-  const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+  const scale = Math.min(
+    1,
+    MAX_SIDE / Math.max(img.width, img.height)
+  );
+
   const out = document.createElement("canvas");
   out.width = Math.round(img.width * scale);
   out.height = Math.round(img.height * scale);
+
   const ctx = out.getContext("2d");
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(source, 0, 0, out.width, out.height);
 
-  // Highest quality that still fits under the upload limit
+  // Highest quality that still fits under the upload limit.
   let blob = null;
+
   for (const q of [0.95, 0.9, 0.85, 0.8, 0.7]) {
-    blob = await new Promise((resolve) => out.toBlob(resolve, "image/webp", q));
+    blob = await new Promise((resolve) =>
+      out.toBlob(resolve, "image/webp", q)
+    );
+
     if (blob && blob.size <= 3.8 * 1024 * 1024) break;
   }
+
   if (!blob) throw new Error("encode failed");
-  return new File([blob], file.name.replace(/\.jxl$/i, "") + ".webp", { type: "image/webp" });
+
+  return new File(
+    [blob],
+    file.name.replace(/\.jxl$/i, "") + ".webp",
+    { type: "image/webp" }
+  );
 };
 
 // value: [{ url, color }]. The FIRST image is the main image
@@ -59,17 +88,20 @@ export default function ImageUploader({
   const inputRef = useRef(null);
 
   const upload = async (fileList) => {
-    const files = [...fileList].filter(
-      (f) => TYPES.includes(f.type) || isJxl(f)
-    );
+    const files = [...fileList].filter(okFile);
+    if (!files.length) return toast.error("Choose JPG, PNG, WEBP ,JXL and AVIF images");
 
-    if (!files.length)
-      return toast.error("Choose JPG, PNG, WEBP or JXL images");
+    if (!files.length) {
+      return toast.error(
+        "Choose JPG, PNG, WEBP, AVIF or JXL images"
+      );
+    }
 
     const room = max - value.length;
 
-    if (room <= 0)
+    if (room <= 0) {
       return toast.error(`You can add up to ${max} images`);
+    }
 
     const picked = files.slice(0, Math.min(room, 6));
 
@@ -79,11 +111,14 @@ export default function ImageUploader({
     let batch;
 
     try {
+      // Convert JXL files to WEBP.
+      // JPG, PNG, WEBP and AVIF are uploaded in their original formats.
       batch = await Promise.all(
         picked.map((f) => (isJxl(f) ? jxlToWebp(f) : f))
       );
-    } catch {
+    } catch (err) {
       setBusy(false);
+
       return toast.error(
         "Couldn't read that JXL image. Try exporting it as JPG, PNG or WEBP."
       );
@@ -112,8 +147,9 @@ export default function ImageUploader({
         })),
       ]);
 
-      if (files.length > picked.length)
+      if (files.length > picked.length) {
         toast("Some images were skipped (limit reached)");
+      }
     } catch (err) {
       toast.error(getErrorMessage(err, "Upload failed"));
     } finally {
@@ -276,7 +312,7 @@ export default function ImageUploader({
         ref={inputRef}
         type="file"
         multiple
-        accept="image/jpeg,image/png,image/webp,image/jxl,.jxl"
+        accept="image/jpeg,image/png,image/webp,image/avif,image/jxl,.avif,.jxl"
         className="hidden"
         onChange={(e) => {
           upload(e.target.files);
@@ -288,7 +324,7 @@ export default function ImageUploader({
         The first image is the main image. For AI try-on, make it a
         clear front photo of the garment alone on a plain background.
         {colors.length > 0 &&
-          " Choose a colour under each photo to show it only when customers pick that colour; \"All colours\" photos show for every colour."}
+          ' Choose a colour under each photo to show it only when customers pick that colour; "All colours" photos show for every colour.'}
       </p>
     </div>
   );

@@ -58,6 +58,9 @@ export const listProducts = asyncHandler(async (req, res) => {
                        WHERE v.product_id = p.id AND v.is_active), 0)::int AS total_stock,
             COALESCE((SELECT json_agg(DISTINCT v.color) FROM product_variants v
                        WHERE v.product_id = p.id AND v.is_active), '[]'::json) AS colors,
+                                   COALESCE((SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r
+                       WHERE r.product_id = p.id AND NOT r.is_hidden), 0)::float AS rating_avg,
+            (SELECT COUNT(*)::int FROM reviews r WHERE r.product_id = p.id AND NOT r.is_hidden) AS rating_count,
             COUNT(*) OVER()::int AS total_count
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
@@ -85,7 +88,7 @@ export const loadProductDetails = async (product) => {
       [product.id]
     ),
     query(
-      `SELECT id, size, color, sku, stock, price_override FROM product_variants
+            `SELECT id, size, color, color_hex, sku, stock, price_override FROM product_variants
         WHERE product_id = $1 AND is_active = TRUE ORDER BY id`,
       [product.id]
     ),

@@ -22,3 +22,11 @@ export const tryonLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many try-on requests. Please wait a few minutes." },
 });
+
+export const reviewLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many review submissions. Please try again later." },
+});

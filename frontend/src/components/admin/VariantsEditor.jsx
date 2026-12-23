@@ -2,6 +2,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { Plus } from "lucide-react";
 import TrashButton from "../ui/TrashButton";
+import { guessColor } from "../../utils/colors";
 
 const SIZE_CHOICES = ["XS", "S", "M", "L", "XL", "XXL"];
 const ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
@@ -28,6 +29,12 @@ export default function VariantsEditor({ variants, onChange }) {
     setSizes(next);
   };
 
+  const colorNames = [...new Set(variants.map((v) => v.color.trim()).filter((c) => c && c !== "Default"))];
+  const hexOf = (name) =>
+    variants.find((v) => v.color.trim() === name && v.color_hex)?.color_hex || guessColor(name) || "#C6AD91";
+  const setHex = (name, hex) =>
+    onChange(variants.map((v) => (v.color.trim() === name ? { ...v, color_hex: hex.toUpperCase() } : v)));
+
   const generate = () => {
     if (!sizes.size) return toast.error("Select at least one size");
     const colorList = colors.split(",").map((c) => c.trim()).filter(Boolean);
@@ -35,8 +42,9 @@ export default function VariantsEditor({ variants, onChange }) {
     const existing = new Set(variants.map((v) => `${v.size}|${v.color}`));
     const added = [];
     for (const c of list) {
+      const hex = c === "Default" ? "" : hexOf(c);
       for (const s of SIZE_CHOICES.filter((x) => sizes.has(x))) {
-        if (!existing.has(`${s}|${c}`)) added.push({ size: s, color: c, stock, price_override: "" });
+        if (!existing.has(`${s}|${c}`)) added.push({ size: s, color: c, color_hex: hex, stock, price_override: "" });
       }
     }
     if (!added.length) return toast("Those variants already exist");
@@ -49,7 +57,6 @@ export default function VariantsEditor({ variants, onChange }) {
 
   return (
     <div className="space-y-5">
-      {/* Generator */}
       <div className="space-y-4 bg-beige p-4">
         <div>
           <p className="label">Sizes</p>
@@ -69,7 +76,7 @@ export default function VariantsEditor({ variants, onChange }) {
         <div className="grid gap-3 sm:grid-cols-[1fr_120px_auto] sm:items-end">
           <div>
             <label className="label">Colours (comma separated)</label>
-            <input value={colors} onChange={(e) => setColors(e.target.value)} placeholder="Sand, White (leave empty for one colour)" className="input" />
+            <input value={colors} onChange={(e) => setColors(e.target.value)} placeholder="Burgundy, Black (leave empty for one colour)" className="input" />
           </div>
           <div>
             <label className="label">Stock each</label>
@@ -79,7 +86,29 @@ export default function VariantsEditor({ variants, onChange }) {
         </div>
       </div>
 
-      {/* Table */}
+      {/* Colour swatches */}
+      {colorNames.length > 0 && (
+        <div>
+          <p className="label">Colour swatches shown to customers</p>
+          <div className="flex flex-wrap gap-3">
+            {colorNames.map((name) => (
+              <label key={name} className="flex cursor-pointer items-center gap-3 border border-sand-light bg-white px-3 py-2 text-sm">
+                <input
+                  type="color" value={hexOf(name)} onChange={(e) => setHex(name, e.target.value)}
+                  className="h-8 w-8 cursor-pointer border-0 bg-transparent p-0"
+                  aria-label={`Swatch colour for ${name}`}
+                />
+                <span>
+                  {name}
+                  <span className="block text-[11px] uppercase text-charcoal/50">{hexOf(name)}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-charcoal/50">Click a swatch to pick the exact shade.</p>
+        </div>
+      )}
+
       {variants.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
@@ -114,7 +143,7 @@ export default function VariantsEditor({ variants, onChange }) {
       <div className="flex items-center justify-between">
         <button
           type="button" className="flex items-center gap-2 text-xs uppercase tracking-widest hover:text-sand-dark"
-          onClick={() => onChange([...variants, { size: "", color: "Default", stock: "0", price_override: "" }])}
+          onClick={() => onChange([...variants, { size: "", color: "Default", color_hex: "", stock: "0", price_override: "" }])}
         >
           <Plus size={14} /> Add a row manually
         </button>
