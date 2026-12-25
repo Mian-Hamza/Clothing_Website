@@ -31,7 +31,7 @@ const CHART_COLS = [
   ["hip_cm", "Hip"],
   ["shoulder_cm", "Shoulder"],
   ["sleeve_cm", "Sleeve"],
-  ["length_cm", "Length"],
+  ["length_cm", "Body length"],
   ["inseam_cm", "Inseam"],
 ];
 
@@ -377,7 +377,7 @@ export default function ProductDetail() {
             className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/60 p-4"
             onClick={() => setChartOpen(false)}>
             <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }}
-              className="max-h-[90vh] w-full max-w-2xl overflow-auto bg-beige p-6 sm:p-8"
+              className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl bg-beige p-6 sm:p-8"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="font-display text-2xl">Size chart</h3>
@@ -389,7 +389,7 @@ export default function ProductDetail() {
   </p>
   <UnitToggle />
 </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-xl">
                 <table className="w-full min-w-[420px] bg-white text-sm">
                   <thead>
                     <tr className="bg-charcoal text-left text-xs uppercase tracking-widest text-white">

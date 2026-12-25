@@ -38,7 +38,8 @@ const CHART_KEYS = [
   "length_cm",
   "inseam_cm",
 ];
-
+// Tops don't use these measurements, so they are cleared when a Top is saved
+const TOP_HIDDEN = ["waist_cm", "hip_cm", "inseam_cm"];
 const str = (v) =>
   v === null || v === undefined ? "" : String(Number(v));
 
@@ -115,7 +116,10 @@ const toApi = (f) => ({
     .map((r) => ({
       size_label: r.size_label.trim(),
       ...Object.fromEntries(
-        CHART_KEYS.map((k) => [k, num(r[k])])
+        CHART_KEYS.map((k) => [
+  k,
+  f.garment_category === "upper_body" && TOP_HIDDEN.includes(k) ? null : num(r[k]),
+])
       ),
     })),
 });
@@ -333,6 +337,7 @@ export default function ProductForm() {
           >
             <SizeChartEditor
               rows={form.size_chart}
+              garment={form.garment_category}
               onChange={(v) => field("size_chart", v)}
               variantSizes={[
                 ...new Set(
