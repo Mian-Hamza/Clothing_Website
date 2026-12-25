@@ -5,13 +5,14 @@ import { Eye, EyeOff } from "lucide-react";
 import AuthShell from "../components/ui/AuthShell";
 import { useAuthStore } from "../store/authStore";
 import { getErrorMessage } from "../services/api";
+import GoogleSignIn, { googleEnabled } from "../components/ui/GoogleSignIn";
 
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const { user, login } = useAuthStore();
+  const { user, login, loginWithGoogle } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from || "/";
@@ -34,6 +35,17 @@ export default function Login() {
     }
   };
 
+  const onGoogle = async (credential) => {
+  try {
+    const { user: u, notice } = await loginWithGoogle(credential);
+    toast.success(`Welcome, ${u.full_name.split(" ")[0]}`);
+    if (notice) toast(notice, { duration: 9000 });
+    navigate(u.role === "admin" && from === "/" ? "/admin" : from, { replace: true });
+  } catch (err) {
+    toast.error(getErrorMessage(err, "Google sign-in failed"), { duration: 5000 });
+  }
+};
+
   return (
     <AuthShell 
       eyebrow="Sign in"
@@ -47,6 +59,15 @@ export default function Login() {
 }
       blurb="Pick up where you left off. Your cart, orders and saved measurements are waiting for you."
     >
+    {googleEnabled && (
+  <>
+    <GoogleSignIn onCredential={onGoogle} />
+    <div className="my-6 flex items-center gap-4 text-xs uppercase tracking-widest text-charcoal/40">
+      <span className="h-px flex-1 bg-sand-light" /> or <span className="h-px flex-1 bg-sand-light" />
+    </div>
+  </>
+)}
+
       <form onSubmit={onSubmit} className="space-y-5">
         <div>
           <label className="label" htmlFor="email">Email</label>

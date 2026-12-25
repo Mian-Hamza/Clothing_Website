@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { OAuth2Client } from "google-auth-library";
 import { query } from "../config/db.js";
 import { signToken } from "../utils/jwt.js";
 import { HttpError } from "../utils/HttpError.js";
@@ -11,7 +12,7 @@ import {
 } from "../utils/validators.js";
 
 const PUBLIC_COLS =
-  "id, full_name, email, phone, role, avatar_url, body_measurements, created_at";
+  "id, full_name, email, phone, role, avatar_url, body_measurements, created_at, (password_hash IS NOT NULL) AS has_password";
 
 // A fake hash so login takes similar time whether or not the email exists
 const DUMMY_HASH = "$2a$12$C6UzMDM.H6dfI/f/IKcEeO5pVn6N0qQ0v3u1mXn0a0eP3q3nq5E8W";
@@ -66,12 +67,83 @@ export const login = asyncHandler(async (req, res) => {
   );
   const row = rows[0];
 
-  const ok = await bcrypt.compare(password, row ? row.password_hash : DUMMY_HASH);
+  const ok = await bcrypt.compare(password, row?.password_hash || DUMMY_HASH);
+  if (row && !row.password_hash) {
+    throw new HttpError(401, "This account signs in with Google. Please use “Continue with Google”.");
+  }
   if (!row || !ok) throw new HttpError(401, "Invalid email or password");
   if (!row.is_active) throw new HttpError(403, "This account has been disabled");
 
   const { password_hash, is_active, ...user } = row;
   res.json({ user, token: signToken(user) });
+});
+
+// ---------- Google sign-in ----------
+let oauth = null;
+const verifyGoogle = async (credential) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) throw new HttpError(503, "Google sign-in is not configured");
+  oauth ??= new OAuth2Client(clientId);
+  try {
+    const ticket = await oauth.verifyIdToken({ idToken: credential, audience: clientId });
+    return ticket.getPayload();
+  } catch {
+    throw new HttpError(401, "Google sign-in failed. Please try again.");
+  }
+};
+
+// POST /api/auth/google   { credential }
+export const googleLogin = asyncHandler(async (req, res) => {
+  const credential = typeof req.body.credential === "string" ? req.body.credential : "";
+  if (!credential || credential.length > 4096) throw new HttpError(400, "Missing Google credential");
+
+  const p = await verifyGoogle(credential);
+  if (!p?.sub || !p.email || p.email_verified !== true) {
+    throw new HttpError(401, "Your Google email address is not verified");
+  }
+  const email = p.email.toLowerCase();
+
+  const cols = `${PUBLIC_COLS}, is_active, role AS role_check, email_verified, password_hash`;
+  let notice = null;
+
+  let { rows } = await query(`SELECT ${cols} FROM users WHERE google_id = $1`, [p.sub]);
+  let row = rows[0];
+
+  if (!row) {
+    ({ rows } = await query(`SELECT ${cols} FROM users WHERE email = $1`, [email]));
+    row = rows[0];
+
+    if (row) {
+      // an account with this email exists: link it to Google
+      if (!row.is_active) throw new HttpError(403, "This account has been disabled");
+      const clearPassword = row.role === "customer" && !row.email_verified && Boolean(row.password_hash);
+      await query(
+        `UPDATE users
+            SET google_id = $1, email_verified = TRUE, avatar_url = COALESCE(avatar_url, $2),
+                password_hash = CASE WHEN $3 THEN NULL ELSE password_hash END
+          WHERE id = $4`,
+        [p.sub, p.picture || null, clearPassword, row.id]
+      );
+      if (clearPassword) {
+        notice =
+          "Your account is now linked to Google. For your security we removed the old password. You can set a new one in My Account → Security.";
+      }
+    } else {
+      const name = cleanString(p.name || p.given_name || email.split("@")[0], 120);
+      const ins = await query(
+        `INSERT INTO users (full_name, email, password_hash, role, avatar_url, google_id, email_verified)
+         VALUES ($1, $2, NULL, 'customer', $3, $4, TRUE) RETURNING id`,
+        [name.length >= 2 ? name : "Customer", email, p.picture || null, p.sub]
+      );
+      row = { id: ins.rows[0].id, is_active: true };
+    }
+  } else if (!row.is_active) {
+    throw new HttpError(403, "This account has been disabled");
+  }
+
+  const { rows: fresh } = await query(`SELECT ${PUBLIC_COLS} FROM users WHERE id = $1`, [row.id]);
+  const user = fresh[0];
+  res.json({ user, token: signToken(user), notice });
 });
 
 // GET /api/auth/me
@@ -112,6 +184,7 @@ export const updateMe = asyncHandler(async (req, res) => {
 });
 
 // PUT /api/auth/change-password
+// Accounts that signed up with Google have no password yet: they can set one without a current password.
 export const changePassword = asyncHandler(async (req, res) => {
   const { current_password, new_password } = req.body;
 
@@ -120,11 +193,14 @@ export const changePassword = asyncHandler(async (req, res) => {
   }
 
   const { rows } = await query("SELECT password_hash FROM users WHERE id = $1", [req.user.id]);
-  const ok = await bcrypt.compare(current_password || "", rows[0].password_hash);
-  if (!ok) throw new HttpError(401, "Current password is incorrect");
+  const existing = rows[0]?.password_hash;
+  if (existing) {
+    const ok = await bcrypt.compare(current_password || "", existing);
+    if (!ok) throw new HttpError(401, "Current password is incorrect");
+  }
 
   const hash = await bcrypt.hash(new_password, 12);
   await query("UPDATE users SET password_hash = $1 WHERE id = $2", [hash, req.user.id]);
 
-  res.json({ message: "Password updated" });
+  res.json({ message: existing ? "Password updated" : "Password set" });
 });

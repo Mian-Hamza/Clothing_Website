@@ -16,8 +16,9 @@ const loadUser = async (token) => {
   } catch {
     throw new HttpError(401, "Invalid or expired token");
   }
-  const { rows } = await query(
-    `SELECT id, full_name, email, phone, role, avatar_url, body_measurements, is_active
+    const { rows } = await query(
+    `SELECT id, full_name, email, phone, role, avatar_url, body_measurements, is_active,
+            (password_hash IS NOT NULL) AS has_password
      FROM users WHERE id = $1`,
     [decoded.id]
   );

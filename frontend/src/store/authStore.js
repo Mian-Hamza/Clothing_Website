@@ -33,6 +33,12 @@ export const useAuthStore = create((set) => ({
     set({ user: data.user });
     return data.user;
   },
+    loginWithGoogle: async (credential) => {
+    const { data } = await api.post("/auth/google", { credential });
+    localStorage.setItem(TOKEN_KEY, data.token);
+    set({ user: data.user });
+    return { user: data.user, notice: data.notice || null };
+  },
 
   updateProfile: async (payload) => {
     const { data } = await api.put("/auth/me", payload);

@@ -1,289 +1,250 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Plus, Minus, Maximize2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { cdn } from "../../utils/cdn";
 
-const STEPS = [1, 1.75, 2.5, 3.5];
-const MIN = 1;
-const MAX = 4;
-const SWIPE_PX = 50;
 const FALLBACK = "https://placehold.co/800x1000/E3D5C3/171717?text=Funoon";
+const SWIPE_PX = 50;
 
-const base = "h-10 w-10 items-center justify-center rounded-full bg-white/85 text-charcoal shadow-soft backdrop-blur transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40";
-const ctrl = `flex ${base}`;
-const zoomBtn = `hidden md:flex ${base}`; // zoom buttons are for mouse users; phones pinch instead
-const arrow =
-  "absolute top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/70 text-charcoal shadow-soft backdrop-blur transition hover:bg-white md:h-10 md:w-10 md:bg-white/85 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100";
+// Charcoal line icons with a soft white glow: readable on any photo, with no button background
+const glow = { filter: "drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 8px rgba(255,255,255,.7))" };
+const iconBtn =
+  "flex items-center justify-center text-charcoal transition-transform duration-200 focus-visible:outline-none";
 
-function Viewer({ images, index, onIndex, name, fullscreen, onExpand, onClose }) {
-  const [scale, setScale] = useState(1);
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-  const [dragging, setDragging] = useState(false);
+const slide = {
+  enter: (d) => ({ x: d * 60, opacity: 0 }),
+  center: { x: 0, opacity: 1 },
+  exit: (d) => ({ x: d * -60, opacity: 0 }),
+};
 
-  const boxRef = useRef(null);
-  const imgRef = useRef(null);
-  const view = useRef({ scale: 1, pos: { x: 0, y: 0 } }); // always-current copy for gesture handlers
-  const pointers = useRef(new Map());
-  const gesture = useRef({ moved: false, multi: false, startX: 0, startY: 0, pinch: null, pan: null });
-  const lastTap = useRef({ t: 0, x: 0, y: 0 });
-  const touchZoomAt = useRef(0);
-
+// ---------- the big photo on the product page ----------
+function Stage({ images, index, onIndex, name, onOpen, top }) {
+  const [dir, setDir] = useState(1);
+  const start = useRef(null);
+  const swiped = useRef(false);
   const multiple = images.length > 1;
   const current = images[index] || images[0];
 
-  const apply = useCallback((s, p) => {
-    view.current = { scale: s, pos: p };
-    setScale(s);
-    setPos(p);
-  }, []);
-
-  const go = useCallback(
-    (dir) => onIndex((index + dir + images.length) % images.length),
-    [index, images.length, onIndex]
-  );
-
-  // every new image starts un-zoomed
-  useEffect(() => {
-    apply(1, { x: 0, y: 0 });
-  }, [current?.url, apply]);
-
-  // keep the image from being dragged out of view
-  const clampPos = useCallback((p, s) => {
-    const box = boxRef.current;
-    const img = imgRef.current;
-    if (!box || !img) return { x: 0, y: 0 };
-    const maxX = Math.max(0, (img.offsetWidth * s - box.clientWidth) / 2);
-    const maxY = Math.max(0, (img.offsetHeight * s - box.clientHeight) / 2);
-    return { x: Math.min(maxX, Math.max(-maxX, p.x)), y: Math.min(maxY, Math.max(-maxY, p.y)) };
-  }, []);
-
-  // zoom to `next`, keeping the point under `focus` (screen coordinates) in place
-  const zoomAbout = useCallback(
-    (next, focus, basePos) => {
-      const { scale: s, pos: p0 } = view.current;
-      const z = Math.min(MAX, Math.max(MIN, next));
-      if (z <= MIN + 0.001) return apply(1, { x: 0, y: 0 });
-      const p = basePos || p0;
-      let fx = 0;
-      let fy = 0;
-      if (focus && boxRef.current) {
-        const r = boxRef.current.getBoundingClientRect();
-        fx = focus.x - (r.left + r.width / 2);
-        fy = focus.y - (r.top + r.height / 2);
-      }
-      const k = z / s;
-      apply(z, clampPos({ x: fx - k * (fx - p.x), y: fy - k * (fy - p.y) }, z));
-    },
-    [apply, clampPos]
-  );
-
-  const zoomIn = () => {
-    const next = STEPS.find((v) => v > view.current.scale + 0.01);
-    if (next) zoomAbout(next);
-  };
-  const zoomOut = () => {
-    const prev = [...STEPS].reverse().find((v) => v < view.current.scale - 0.01);
-    zoomAbout(prev ?? 1);
+  const go = (d) => {
+    setDir(d);
+    onIndex((index + d + images.length) % images.length);
   };
 
-  // keyboard shortcuts in the fullscreen viewer
-  useEffect(() => {
-    if (!fullscreen) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose?.();
-      else if (e.key === "ArrowRight" && multiple) go(1);
-      else if (e.key === "ArrowLeft" && multiple) go(-1);
-      else if (e.key === "+" || e.key === "=") zoomIn();
-      else if (e.key === "-") zoomOut();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fullscreen, multiple, go, onClose]);
-
-  // ---------- touch and mouse gestures ----------
   const onPointerDown = (e) => {
-    if (e.target.closest("[data-ctrl]")) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const g = gesture.current;
-
-    if (pointers.current.size === 1) {
-      g.multi = false;
-      g.moved = false;
-      g.startX = e.clientX;
-      g.startY = e.clientY;
-      g.pinch = null;
-      g.pan = { x: e.clientX, y: e.clientY, start: view.current.pos };
-      setDragging(view.current.scale > 1);
-    } else if (pointers.current.size === 2) {
-      const [a, b] = [...pointers.current.values()];
-      g.multi = true;
-      g.pan = null;
-      g.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
-      setDragging(true);
-    }
+    start.current = { x: e.clientX, y: e.clientY };
+    swiped.current = false;
   };
-
-  const onPointerMove = (e) => {
-    const pt = pointers.current.get(e.pointerId);
-    if (!pt) return;
-    pt.x = e.clientX;
-    pt.y = e.clientY;
-    const g = gesture.current;
-    if (Math.hypot(e.clientX - g.startX, e.clientY - g.startY) > 6) g.moved = true;
-
-    // two fingers: pinch to zoom (and move with the fingers)
-    if (pointers.current.size >= 2 && g.pinch) {
-      const [a, b] = [...pointers.current.values()];
-      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const { scale: s, pos: p } = view.current;
-      const panned = { x: p.x + (mid.x - g.pinch.mid.x), y: p.y + (mid.y - g.pinch.mid.y) };
-      const ratio = dist / g.pinch.dist;
-      g.pinch = { dist, mid };
-      zoomAbout(s * ratio, mid, panned);
-      return;
-    }
-
-    // one finger or mouse: drag to look around when zoomed
-    if (g.pan && view.current.scale > 1) {
-      apply(
-        view.current.scale,
-        clampPos(
-          { x: g.pan.start.x + (e.clientX - g.pan.x), y: g.pan.start.y + (e.clientY - g.pan.y) },
-          view.current.scale
-        )
-      );
-    }
-  };
-
-  const endPointer = (e, cancelled) => {
-    if (!pointers.current.delete(e.pointerId)) return;
-    const g = gesture.current;
-
-    if (pointers.current.size === 1) {
-      // one finger lifted after a pinch: carry on panning with the other
-      const [rest] = [...pointers.current.values()];
-      g.pinch = null;
-      g.pan = { x: rest.x, y: rest.y, start: view.current.pos };
-      return;
-    }
-    if (pointers.current.size > 0) return;
-
-    setDragging(false);
-    const wasMulti = g.multi;
-    g.pan = null;
-    g.pinch = null;
-    if (view.current.scale < 1.05) apply(1, { x: 0, y: 0 }); // snap back if barely zoomed
-    if (cancelled || wasMulti) return;
-
-    const dx = e.clientX - g.startX;
-    const dy = e.clientY - g.startY;
-
-    // swipe to change image
-    if (view.current.scale === 1 && multiple && Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+  const onPointerUp = (e) => {
+    const s = start.current;
+    start.current = null;
+    if (!s || !multiple) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+      swiped.current = true;
       go(dx < 0 ? 1 : -1);
-      return;
-    }
-
-    // double tap to zoom (touch)
-    if (e.pointerType === "touch" && !g.moved) {
-      const now = Date.now();
-      const lt = lastTap.current;
-      if (now - lt.t < 300 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 30) {
-        touchZoomAt.current = now;
-        lastTap.current = { t: 0, x: 0, y: 0 };
-        if (view.current.scale > 1) apply(1, { x: 0, y: 0 });
-        else zoomAbout(2.5, { x: e.clientX, y: e.clientY });
-      } else {
-        lastTap.current = { t: now, x: e.clientX, y: e.clientY };
-      }
     }
   };
-
-  // double click (mouse)
-  const onDoubleClick = (e) => {
-    if (e.target.closest("[data-ctrl]")) return;
-    if (Date.now() - touchZoomAt.current < 600) return;
-    if (view.current.scale > 1) apply(1, { x: 0, y: 0 });
-    else zoomAbout(2.5, { x: e.clientX, y: e.clientY });
+  const onClick = () => {
+    if (swiped.current) {
+      swiped.current = false;
+      return;
+    }
+    onOpen();
   };
 
   return (
     <div
-      ref={boxRef}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={(e) => endPointer(e, false)}
-      onPointerCancel={(e) => endPointer(e, true)}
-      onDoubleClick={onDoubleClick}
-      style={{ touchAction: scale > 1 ? "none" : "pan-y" }}
-      className={`group relative select-none overflow-hidden ${
-        fullscreen ? "h-full w-full" : "aspect-[4/5] bg-sand-light"
-      } ${scale > 1 ? (dragging ? "cursor-grabbing" : "cursor-grab") : ""}`}
+      data-flat
+      style={{ "--gtop": `${top}px` }}
+      className="relative aspect-[4/5] max-h-[85vh] w-full overflow-hidden bg-sand-light lg:sticky lg:top-[var(--gtop)] lg:aspect-auto lg:h-[calc(100vh_-_var(--gtop))] lg:max-h-none lg:self-start"
     >
-      <div
-        className="flex h-full w-full items-center justify-center"
-        style={{
-          transform: `translate(${pos.x}px, ${pos.y}px) scale(${scale})`,
-          transition: dragging ? "none" : "transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)",
-          willChange: "transform",
-        }}
+      <button
+        type="button"
+        onClick={onClick}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (start.current = null)}
+        aria-label="View photo full screen"
+        style={{ touchAction: "pan-y" }}
+        className="absolute inset-0 block cursor-zoom-in select-none outline-none"
       >
-        <motion.img
-          ref={imgRef}
-          key={current.url}
-          src={cdn(current.url, 1600)}
-          alt={current.alt_text || name}
-          draggable={false}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3 }}
-          className={fullscreen ? "max-h-full max-w-full object-contain" : "h-full w-full object-cover"}
-        />
-      </div>
+        <AnimatePresence initial={false} custom={dir}>
+          <motion.img
+            key={current.url}
+            custom={dir}
+            variants={slide}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            src={cdn(current.url, 1600)}
+            alt={current.alt_text || name}
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-cover object-top"
+          />
+        </AnimatePresence>
+      </button>
 
       {multiple && (
         <>
-          <button data-ctrl onClick={() => go(-1)} aria-label="Previous image" className={`${arrow} left-2 md:left-3`}>
-            <ChevronLeft className="h-4 w-4 md:h-5 md:w-5" />
+          <button
+            type="button" onClick={() => go(-1)} aria-label="Previous image" style={glow}
+            className={`${iconBtn} absolute bottom-[12%] left-3 z-10 h-10 w-10 hover:-translate-x-1 sm:left-6`}
+          >
+            <ArrowLeft className="h-5 w-5 md:h-7 md:w-7 lg:h-8 lg:w-8" strokeWidth={1.25} />
           </button>
-          <button data-ctrl onClick={() => go(1)} aria-label="Next image" className={`${arrow} right-2 md:right-3`}>
-            <ChevronRight className="h-4 w-4 md:h-5 md:w-5" />
+          <button
+            type="button" onClick={() => go(1)} aria-label="Next image" style={glow}
+            className={`${iconBtn} absolute bottom-[12%] right-3 z-10 h-10 w-10 hover:translate-x-1 sm:right-6`}
+          >
+            <ArrowRight className="h-5 w-5 md:h-7 md:w-7 lg:h-8 lg:w-8" strokeWidth={1.25} />
           </button>
-          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-white/85 px-2.5 py-1 text-[11px] tracking-widest backdrop-blur md:px-3 md:py-1.5 md:text-xs">
+          <span
+            style={glow}
+            className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11px] tracking-[0.3em] text-charcoal"
+          >
             {index + 1} / {images.length}
           </span>
         </>
       )}
+    </div>
+  );
+}
 
-      <div data-ctrl className="absolute bottom-3 right-3 flex items-center gap-2">
-        {scale > 1.01 && (
-          <span className="hidden rounded-full bg-white/85 px-2.5 py-1.5 text-xs backdrop-blur md:inline">
-            {Math.round(scale * 100)}%
-          </span>
-        )}
-        <button data-ctrl onClick={zoomOut} disabled={scale <= 1.01} aria-label="Zoom out" className={zoomBtn}>
-          <Minus size={18} />
-        </button>
-        <button data-ctrl onClick={zoomIn} disabled={scale >= STEPS[STEPS.length - 1] - 0.01} aria-label="Zoom in" className={zoomBtn}>
-          <Plus size={18} />
-        </button>
-        {!fullscreen && onExpand && (
-          <button data-ctrl onClick={onExpand} aria-label="View fullscreen" className={`${ctrl} !h-9 !w-9 md:!h-10 md:!w-10`}>
-            <Maximize2 size={16} />
-          </button>
-        )}
+// ---------- the full-screen view ----------
+function Lightbox({ images, startIndex, name, onClose }) {
+  const scroller = useRef(null);
+  const els = useRef([]);
+  const settled = useRef(false);
+  const activeRef = useRef(startIndex);
+  const [active, setActive] = useState(startIndex);
+
+  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+  const jump = useCallback(
+    (i, smooth) => {
+      const sc = scroller.current;
+      const el = els.current[i];
+      if (!sc || !el) return;
+      sc.scrollTo({ top: el.offsetTop, behavior: smooth && !reduce ? "smooth" : "auto" });
+    },
+    [reduce]
+  );
+
+  // open on the photo that was clicked; stay on it while the other photos load above it
+  useLayoutEffect(() => {
+    jump(startIndex, false);
+    scroller.current?.focus({ preventScroll: true });
+    const t = setTimeout(() => (settled.current = true), 2000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // lock the page behind
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  // Esc closes, left/right arrows jump between photos
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose(activeRef.current);
+      else if (e.key === "ArrowRight") jump(Math.min(images.length - 1, activeRef.current + 1), true);
+      else if (e.key === "ArrowLeft") jump(Math.max(0, activeRef.current - 1), true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [images.length, jump, onClose]);
+
+  const settle = () => (settled.current = true);
+  const onImgLoad = () => {
+    if (!settled.current) jump(startIndex, false);
+  };
+
+  // which photo is on screen decides the highlighted thumbnail
+  const onScroll = () => {
+    const sc = scroller.current;
+    if (!sc) return;
+    const probe = sc.scrollTop + sc.clientHeight * 0.35;
+    let idx = 0;
+    els.current.forEach((el, i) => {
+      if (el && el.offsetTop <= probe) idx = i;
+    });
+    if (idx !== activeRef.current) {
+      activeRef.current = idx;
+      setActive(idx);
+    }
+  };
+
+  return (
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${name} photos`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.25 }}
+      className="fixed inset-0 z-[60] bg-charcoal"
+    >
+      <div
+        ref={scroller}
+        tabIndex={-1}
+        onScroll={onScroll}
+        onWheel={settle}
+        onTouchStart={settle}
+        onPointerDown={settle}
+        className="relative h-full overflow-y-auto overscroll-contain outline-none"
+      >
+        {images.map((img, i) => (
+          <div key={img.id ?? img.url} ref={(el) => (els.current[i] = el)}>
+            <img
+              src={cdn(img.url, 1600)}
+              alt={img.alt_text || `${name} photo ${i + 1}`}
+              onLoad={onImgLoad}
+              draggable={false}
+              className="block h-auto w-full"
+            />
+          </div>
+        ))}
       </div>
 
-      {fullscreen && (
-        <button data-ctrl onClick={onClose} aria-label="Close" className={`${ctrl} absolute right-3 top-3`}>
-          <X size={20} />
-        </button>
+      <button
+        type="button" onClick={() => onClose(activeRef.current)} aria-label="Close" style={glow}
+        className={`${iconBtn} fixed right-4 top-4 z-20 h-10 w-10 hover:rotate-90`}
+      >
+        <X size={26} strokeWidth={1.5} />
+      </button>
+
+      {images.length > 1 && (
+        <div data-flat className="pointer-events-none fixed right-3 top-1/2 z-10 -translate-y-1/2 sm:right-5">
+          <div className="pointer-events-auto flex max-h-[80vh] flex-col gap-2 overflow-y-auto p-1.5">
+            {images.map((img, i) => (
+              <button
+                key={img.id ?? img.url}
+                type="button"
+                onClick={() => {
+                  settled.current = true;
+                  jump(i, true);
+                }}
+                aria-label={`Show photo ${i + 1}`}
+                aria-current={i === active}
+                className={`h-[70px] w-[56px] shrink-0 overflow-hidden bg-sand-light transition sm:h-[88px] sm:w-[70px] ${
+                  i === active ? "ring-2 ring-charcoal ring-offset-2 ring-offset-white" : "opacity-80 hover:opacity-100"
+                }`}
+              >
+                <img src={cdn(img.url, 160)} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -291,58 +252,37 @@ export default function ProductGallery({ images, name }) {
   const list = images?.length ? images : [{ url: FALLBACK, alt_text: name }];
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
+  const [top, setTop] = useState(100);
   const safeIndex = Math.min(index, list.length - 1);
 
+  // the big photo sticks just below the site header
   useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
+    const measure = () => {
+      const h = document.querySelector("header")?.getBoundingClientRect().height;
+      setTop(Math.round(h || 100));
     };
-  }, [open]);
-
-  const thumb = (img, i, size) => (
-    <button
-      key={img.id ?? img.url}
-      onClick={() => setIndex(i)}
-      aria-label={`Show image ${i + 1}`}
-      className={`overflow-hidden border-2 transition ${size} ${
-        i === safeIndex ? "border-charcoal" : "border-transparent opacity-60 hover:opacity-100"
-      }`}
-    >
-      <img src={cdn(img.url, 200)} alt="" className="h-full w-full object-cover" />
-    </button>
-  );
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   return (
-    <div>
-      <Viewer images={list} index={safeIndex} onIndex={setIndex} name={name} onExpand={() => setOpen(true)} />
-
-      {list.length > 1 && (
-        <div className="mt-4 grid grid-cols-5 gap-3">{list.map((img, i) => thumb(img, i, "aspect-[4/5]"))}</div>
-      )}
-
+    <>
+      <Stage images={list} index={safeIndex} onIndex={setIndex} name={name} top={top} onOpen={() => setOpen(true)} />
       <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[60] flex flex-col bg-charcoal/95 backdrop-blur-sm"
-          >
-            <div className="min-h-0 flex-1 p-3 sm:p-8">
-              <Viewer fullscreen images={list} index={safeIndex} onIndex={setIndex} name={name} onClose={() => setOpen(false)} />
-            </div>
-            {list.length > 1 && (
-              <div className="flex justify-center gap-3 overflow-x-auto px-4 pb-5">
-                {list.map((img, i) => thumb(img, i, "h-16 w-12 shrink-0"))}
-              </div>
-            )}
-          </motion.div>
+          <Lightbox
+            key="lightbox"
+            images={list}
+            startIndex={safeIndex}
+            name={name}
+            onClose={(i) => {
+              setIndex(i);
+              setOpen(false);
+            }}
+          />
         )}
       </AnimatePresence>
-    </div>
+    </>
   );
 }
