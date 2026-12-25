@@ -11,24 +11,14 @@ const glow = { filter: "drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0
 const iconBtn =
   "flex items-center justify-center text-charcoal transition-transform duration-200 focus-visible:outline-none";
 
-const slide = {
-  enter: (d) => ({ x: d * 60, opacity: 0 }),
-  center: { x: 0, opacity: 1 },
-  exit: (d) => ({ x: d * -60, opacity: 0 }),
-};
-
-// ---------- the big photo on the product page ----------
-function Stage({ images, index, onIndex, name, onOpen, top }) {
-  const [dir, setDir] = useState(1);
+// ---------- the big photo on the product page (shown whole, never cropped) ----------
+function Stage({ images, index, onIndex, name, onOpen }) {
   const start = useRef(null);
   const swiped = useRef(false);
   const multiple = images.length > 1;
   const current = images[index] || images[0];
 
-  const go = (d) => {
-    setDir(d);
-    onIndex((index + d + images.length) % images.length);
-  };
+  const go = (d) => onIndex((index + d + images.length) % images.length);
 
   const onPointerDown = (e) => {
     start.current = { x: e.clientX, y: e.clientY };
@@ -54,11 +44,7 @@ function Stage({ images, index, onIndex, name, onOpen, top }) {
   };
 
   return (
-    <div
-      data-flat
-      style={{ "--gtop": `${top}px` }}
-      className="relative aspect-[4/5] max-h-[85vh] w-full overflow-hidden bg-sand-light lg:sticky lg:top-[var(--gtop)] lg:aspect-auto lg:h-[calc(100vh_-_var(--gtop))] lg:max-h-none lg:self-start"
-    >
+    <div data-flat className="relative min-h-[50vh] w-full overflow-hidden bg-sand-light">
       <button
         type="button"
         onClick={onClick}
@@ -67,21 +53,19 @@ function Stage({ images, index, onIndex, name, onOpen, top }) {
         onPointerCancel={() => (start.current = null)}
         aria-label="View photo full screen"
         style={{ touchAction: "pan-y" }}
-        className="absolute inset-0 block cursor-zoom-in select-none outline-none"
+        className="block w-full cursor-zoom-in select-none outline-none"
       >
-        <AnimatePresence initial={false} custom={dir}>
+        <AnimatePresence initial={false} mode="popLayout">
           <motion.img
             key={current.url}
-            custom={dir}
-            variants={slide}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35 }}
             src={cdn(current.url, 1600)}
             alt={current.alt_text || name}
             draggable={false}
-            className="absolute inset-0 h-full w-full object-cover object-top"
+            className="block h-auto w-full"
           />
         </AnimatePresence>
       </button>
@@ -90,24 +74,43 @@ function Stage({ images, index, onIndex, name, onOpen, top }) {
         <>
           <button
             type="button" onClick={() => go(-1)} aria-label="Previous image" style={glow}
-            className={`${iconBtn} absolute bottom-[12%] left-3 z-10 h-10 w-10 hover:-translate-x-1 sm:left-6`}
+            className={`${iconBtn} absolute left-3 top-1/2 z-10 h-10 w-10 -translate-y-1/2 hover:-translate-x-1 sm:left-6`}
           >
             <ArrowLeft className="h-5 w-5 md:h-7 md:w-7 lg:h-8 lg:w-8" strokeWidth={1.25} />
           </button>
           <button
             type="button" onClick={() => go(1)} aria-label="Next image" style={glow}
-            className={`${iconBtn} absolute bottom-[12%] right-3 z-10 h-10 w-10 hover:translate-x-1 sm:right-6`}
+            className={`${iconBtn} absolute right-3 top-1/2 z-10 h-10 w-10 -translate-y-1/2 hover:translate-x-1 sm:right-6`}
           >
             <ArrowRight className="h-5 w-5 md:h-7 md:w-7 lg:h-8 lg:w-8" strokeWidth={1.25} />
           </button>
-          <span
-            style={glow}
-            className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11px] tracking-[0.3em] text-charcoal"
-          >
-            {index + 1} / {images.length}
-          </span>
         </>
       )}
+    </div>
+  );
+}
+
+// ---------- the row of small photos under the big one ----------
+function Thumbs({ images, index, onIndex }) {
+  if (images.length < 2) return null;
+  return (
+    <div className="px-3 py-4 sm:px-0">
+      <div className="mx-auto flex w-max max-w-full gap-2 overflow-x-auto">
+        {images.map((img, i) => (
+          <button
+            key={img.id ?? img.url}
+            type="button"
+            onClick={() => onIndex(i)}
+            aria-label={`Show photo ${i + 1}`}
+            aria-current={i === index}
+            className={`w-[62px] shrink-0 overflow-hidden border bg-sand-light transition sm:w-[78px] ${
+              i === index ? "border-charcoal" : "border-transparent opacity-90 hover:opacity-100"
+            }`}
+          >
+            <img src={cdn(img.url, 200)} alt="" draggable={false} className="aspect-[2/3] w-full object-cover object-top" />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -252,23 +255,14 @@ export default function ProductGallery({ images, name }) {
   const list = images?.length ? images : [{ url: FALLBACK, alt_text: name }];
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
-  const [top, setTop] = useState(100);
   const safeIndex = Math.min(index, list.length - 1);
-
-  // the big photo sticks just below the site header
-  useEffect(() => {
-    const measure = () => {
-      const h = document.querySelector("header")?.getBoundingClientRect().height;
-      setTop(Math.round(h || 100));
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
 
   return (
     <>
-      <Stage images={list} index={safeIndex} onIndex={setIndex} name={name} top={top} onOpen={() => setOpen(true)} />
+      <div className="lg:self-start">
+        <Stage images={list} index={safeIndex} onIndex={setIndex} name={name} onOpen={() => setOpen(true)} />
+        <Thumbs images={list} index={safeIndex} onIndex={setIndex} />
+      </div>
       <AnimatePresence>
         {open && (
           <Lightbox
