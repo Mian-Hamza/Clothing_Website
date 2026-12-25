@@ -158,7 +158,7 @@ export default function ProductReviews({ product, data, reload }) {
       ) : (
         <div className="mx-auto max-w-4xl">
           {/* Summary */}
-          <div className="grid items-center gap-8 bg-white p-6 shadow-soft sm:grid-cols-[200px_1fr] sm:p-8">
+          <div className="grid items-center gap-8 rounded-2xl bg-white p-6 shadow-soft sm:grid-cols-[200px_1fr] sm:p-8">
             <div className="text-center">
               <p className="font-display text-6xl">{summary.count ? summary.average.toFixed(1) : "–"}</p>
               <Stars value={summary.average} size={20} className="mt-2" />

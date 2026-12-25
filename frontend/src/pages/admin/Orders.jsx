@@ -100,7 +100,7 @@ export default function AdminOrders() {
         </div>
       )}
 
-      <div className={`overflow-x-auto bg-white shadow-soft transition-opacity duration-300 ${list.refreshing && !list.loading ? "opacity-60" : ""}`}>
+      <div className={`overflow-x-auto rounded-2xl bg-white shadow-soft transition-opacity duration-300 ${list.refreshing && !list.loading ? "opacity-60" : ""}`}>
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="bg-charcoal text-xs uppercase tracking-widest text-white">
             <tr>

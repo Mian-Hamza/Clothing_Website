@@ -29,7 +29,7 @@ export default function KpiCard({ label, icon: Icon, value, previous, format, lo
   const up = delta === null || delta >= 0;
 
   return (
-    <div className="bg-white p-5 shadow-soft">
+    <div className="rounded-2xl bg-white p-5 shadow-soft">
       <div className="flex items-start justify-between">
         <p className="text-xs uppercase tracking-widest text-charcoal/60">{label}</p>
         <span className="flex h-9 w-9 items-center justify-center bg-beige text-sand-dark"><Icon size={18} /></span>

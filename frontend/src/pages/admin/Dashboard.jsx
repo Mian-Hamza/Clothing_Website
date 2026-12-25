@@ -18,7 +18,7 @@ import { SalesChart, StatusDonut, CategoryBars, TopProductsList } from "../../co
 
 function MiniStat({ icon: Icon, label, value, loading, to }) {
   const body = (
-    <div className="flex items-center gap-4 bg-white p-4 shadow-soft transition hover:shadow-md">
+    <div className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-soft transition hover:shadow-md">
       <span className="flex h-11 w-11 items-center justify-center bg-beige text-sand-dark"><Icon size={20} /></span>
       <div>
         <p className="text-xs uppercase tracking-widest text-charcoal/60">{label}</p>

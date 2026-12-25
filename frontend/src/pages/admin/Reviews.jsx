@@ -82,7 +82,7 @@ export default function AdminReviews() {
           ["Average rating", stats ? `${Number(stats.average).toFixed(1)} / 5` : null],
           ["Hidden", stats?.hidden],
         ].map(([label, value]) => (
-          <div key={label} className="bg-white p-5 shadow-soft">
+          <div key={label} className="rounded-2xl bg-white p-5 shadow-soft">
             <p className="text-xs uppercase tracking-widest text-charcoal/60">{label}</p>
             {value === undefined || value === null ? <Skeleton className="mt-3 h-8 w-20" /> : <p className="mt-2 font-display text-3xl">{value}</p>}
           </div>
@@ -103,7 +103,7 @@ export default function AdminReviews() {
 
       {list.error && <p className="mb-4 bg-red-50 p-4 text-sm text-red-800">{list.error}</p>}
 
-      <div className={`overflow-x-auto bg-white shadow-soft transition-opacity duration-300 ${list.refreshing && !list.loading ? "opacity-60" : ""}`}>
+      <div className={`overflow-x-auto rounded-2xl bg-white shadow-soft transition-opacity duration-300 ${list.refreshing && !list.loading ? "opacity-60" : ""}`}>
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="bg-charcoal text-xs uppercase tracking-widest text-white">
             <tr>

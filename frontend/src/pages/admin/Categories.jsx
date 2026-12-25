@@ -78,7 +78,7 @@ export default function Categories() {
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {!categories && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-56 w-full" />)}
         {categories?.map((c) => (
-          <div key={c.id} className="overflow-hidden bg-white shadow-soft">
+          <div key={c.id} className="overflow-hidden rounded-2xl bg-white shadow-soft">
             <div className="h-36 bg-sand-light">
               {c.image_url && <img src={c.image_url} alt="" className="h-full w-full object-cover" />}
             </div>

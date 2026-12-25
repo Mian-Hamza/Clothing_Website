@@ -94,7 +94,7 @@ export default function AdminProducts() {
 
       {list.error && <p className="mb-4 bg-red-50 p-4 text-sm text-red-800">{list.error}</p>}
 
-      <div className={`overflow-x-auto bg-white shadow-soft transition-opacity duration-300 ${list.refreshing && !list.loading ? "opacity-60" : ""}`}>
+      <div className={`overflow-x-auto rounded-2xl bg-white shadow-soft transition-opacity duration-300 ${list.refreshing && !list.loading ? "opacity-60" : ""}`}>
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="bg-charcoal text-xs uppercase tracking-widest text-white">
             <tr>

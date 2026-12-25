@@ -20,7 +20,7 @@ const AXIS = { fontSize: 11, fill: "#17171799" };
 function ChartTooltip({ active, payload, label, money, unit, labelFormatter }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="border border-sand-light bg-white px-3 py-2 text-xs shadow-soft">
+    <div className="rounded-lg border border-sand-light bg-white px-3 py-2 text-xs shadow-soft">
       <p className="mb-1 text-charcoal/60">{labelFormatter ? labelFormatter(label) : label}</p>
       {payload.map((p) => (
         <p key={p.dataKey} className="font-medium">

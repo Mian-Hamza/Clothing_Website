@@ -18,7 +18,7 @@ export function PageHeader({ title, subtitle, children }) {
 
 export function Card({ title, subtitle, action, className = "", children }) {
   return (
-    <section className={`bg-white p-5 shadow-soft sm:p-6 ${className}`}>
+    <section className={`rounded-2xl bg-white p-5 shadow-soft sm:p-6 ${className}`}>
       {(title || action) && (
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
