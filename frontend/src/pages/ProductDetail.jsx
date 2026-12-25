@@ -394,7 +394,7 @@ export default function ProductDetail() {
                   <thead>
                     <tr className="bg-charcoal text-left text-xs uppercase tracking-widest text-white">
                       <th className="px-4 py-3">Size</th>
-                      {chartCols.map(([, label]) => <th key={label} className="px-4 py-3">{label}</th>)}
+                      {chartCols.map(([, label]) => <th key={label} className="px-4 py-3 text-center">{label}</th>)}
                     </tr>
                   </thead>
                   <tbody>
@@ -402,7 +402,7 @@ export default function ProductDetail() {
                       <tr key={row.size_label} className="border-b border-sand-light">
                         <td className="px-4 py-3 font-medium">{row.size_label}</td>
                         {chartCols.map(([key]) => (
-                          <td key={key} className="px-4 py-3">{fmtLen(row[key], unit)}</td>
+                          <td key={key} className="px-4 py-3 text-center">{fmtLen(row[key], unit)}</td>
                         ))}
                       </tr>
                     ))}

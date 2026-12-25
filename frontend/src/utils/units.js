@@ -11,7 +11,8 @@ export const lbToKg = (lb) => Number(lb) / LB_PER_KG;
 // A length for a table cell: "36.2" in inches or "92" in cm ("–" when empty)
 export const fmtLen = (cm, unit) => {
   if (cm === null || cm === undefined || cm === "") return "–";
-  return String(round(unit === "in" ? cmToIn(cm) : Number(cm), 1));
+    // Whole numbers in cm (50.8 shows as 51); inches keep one decimal only when needed (31.5)
+  return String(unit === "in" ? round(cmToIn(cm), 1) : Math.round(Number(cm)));
 };
 
 // A measurement with its unit: "36.2 in", "92 cm", "70 kg" or "154 lb"
