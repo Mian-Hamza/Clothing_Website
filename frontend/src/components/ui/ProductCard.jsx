@@ -1,10 +1,12 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cdn } from "../../utils/cdn";
 import { swatchColor, isLight } from "../../utils/colors";
 import { formatPrice } from "../../utils/format";
+import { useUiStore } from "../../store/uiStore";
+import { prefetchQuickAdd } from "../../utils/quickAdd";
 import Stars from "./Stars";
 
 const FALLBACK = "https://placehold.co/800x1000/E3D5C3/171717?text=Funoon";
@@ -12,26 +14,34 @@ const RATIO = "aspect-[2/3]"; // card image shape (width : height)
 const MAX_SWATCHES = 5;
 const CENTERED = false; // false: name left, swatches right. true: centered text, swatches underneath
 const SWIPE_PX = 40;
+const PEEK_DELAY_MS = 140; // wait a moment before swapping, so sweeping the mouse across the grid doesn't flicker
 
 // Charcoal line arrows with a soft white glow: readable on any photo, no button background
 const glow = { filter: "drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 8px rgba(255,255,255,.7))" };
-const arrowBtn =
-  "absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-charcoal transition-all duration-200 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100";
+// shown on hover where the device can hover, always visible on touch screens
+const hoverOnly =
+  "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:!opacity-100";
+const arrowBtn = `absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-charcoal transition-all duration-200 ${hoverOnly}`;
 
-const slide = {
-  enter: (d) => ({ x: `${d * 100}%` }),
-  center: { x: 0 },
-  exit: (d) => ({ x: `${d * -100}%` }),
+const variants = {
+  enter: ({ d, fade }) => (fade ? { opacity: 0 } : { x: `${d * 100}%` }),
+  center: { x: 0, opacity: 1 },
+  // the old photo stays in place while the new one fades in on top
+  exit: ({ d, fade }) => (fade ? { opacity: 0.999 } : { x: `${d * -100}%` }),
 };
 
 const stop = (e) => e.stopPropagation();
 
 export default function ProductCard({ product }) {
+  const openQuickAdd = useUiStore((s) => s.openQuickAdd);
+
   const [index, setIndex] = useState(0);
-  const [dir, setDir] = useState(1);
+  const [anim, setAnim] = useState({ d: 1, fade: false });
   const start = useRef(null);
   const swiped = useRef(false);
   const preloaded = useRef(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const price = Number(product.price);
   const compare = Number(product.compare_at_price || 0);
@@ -45,7 +55,8 @@ export default function ProductCard({ product }) {
   const current = gallery[Math.min(index, gallery.length - 1)];
 
   const go = (d) => {
-    setDir(d);
+    clearTimeout(timer.current);
+    setAnim({ d, fade: false });
     setIndex((i) => (i + d + gallery.length) % gallery.length);
   };
 
@@ -57,6 +68,23 @@ export default function ProductCard({ product }) {
       const img = new Image();
       img.src = cdn(u, 800);
     });
+  };
+
+  // mouse hover: show the second photo, go back to the first on leave
+  const onEnter = (e) => {
+    preload();
+    if (e.pointerType !== "mouse" || !multiple) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      setAnim({ d: 1, fade: true });
+      setIndex((i) => (i === 0 ? 1 : i));
+    }, PEEK_DELAY_MS);
+  };
+  const onLeave = (e) => {
+    clearTimeout(timer.current);
+    if (e.pointerType !== "mouse" || !multiple) return;
+    setAnim({ d: -1, fade: true });
+    setIndex(0);
   };
 
   // colours of this product (a single colour, or "Default", shows no swatches)
@@ -97,7 +125,8 @@ export default function ProductCard({ product }) {
     <div className="group">
       <div
         data-flat
-        onPointerEnter={preload}
+        onPointerEnter={onEnter}
+        onPointerLeave={onLeave}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => (start.current = null)}
@@ -117,15 +146,15 @@ export default function ProductCard({ product }) {
           }}
           className="absolute inset-0 block"
         >
-          <AnimatePresence initial={false} custom={dir}>
+          <AnimatePresence initial={false} custom={anim}>
             <motion.img
               key={current}
-              custom={dir}
-              variants={slide}
+              custom={anim}
+              variants={variants}
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: anim.fade ? 0.45 : 0.35, ease: [0.22, 1, 0.36, 1] }}
               src={cdn(current, 800)}
               alt={label}
               loading="lazy"
@@ -141,10 +170,6 @@ export default function ProductCard({ product }) {
             {onSale && !soldOut && (
               <span className="bg-sand px-3 py-1 text-[10px] uppercase tracking-widest text-charcoal">-{discount}%</span>
             )}
-          </div>
-
-          <div className="absolute inset-x-0 bottom-0 z-[1] translate-y-full bg-charcoal/90 py-3 text-center text-[11px] uppercase tracking-widest text-white transition duration-300 group-hover:translate-y-0">
-            View product
           </div>
         </Link>
 
@@ -165,6 +190,26 @@ export default function ProductCard({ product }) {
               <ArrowRight className="h-5 w-5" strokeWidth={1.25} />
             </button>
           </>
+        )}
+
+        {/* quick add: opens the mini window */}
+        {!soldOut && (
+          <button
+            type="button"
+            aria-label={`Quick add ${product.name}`}
+            title="Quick add"
+            onClick={() => openQuickAdd(product.slug, product.color)}
+            onPointerEnter={() => prefetchQuickAdd(product.slug)}
+            onPointerDown={stop}
+            onPointerUp={stop}
+            className={`absolute bottom-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-charcoal shadow-soft transition-all duration-300 hover:scale-110 hover:bg-charcoal hover:text-white [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:group-hover:translate-y-0 ${hoverOnly}`}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 7h12l1.2 12.2a1 1 0 0 1-1 1.1H5.8a1 1 0 0 1-1-1.1L6 7Z" />
+              <path d="M9 7V6a3 3 0 0 1 6 0v1" />
+              <path d="M12 11.5v5M9.5 14h5" />
+            </svg>
+          </button>
         )}
       </div>
 

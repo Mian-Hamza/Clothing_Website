@@ -1,4 +1,5 @@
-﻿import { useSearchParams, useNavigate } from "react-router-dom";
+﻿
+import { useSearchParams, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { User, Ruler, Package, Lock, LogOut } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
@@ -30,24 +31,31 @@ export default function Account() {
   };
 
   return (
-    <section className="container-page py-12">
-      <div className="mb-10">
-        <p className="mb-2 text-xs uppercase tracking-luxe text-sand-dark">My account</p>
-        <h1 className="section-title">Hello, {user.full_name.split(" ")[0]}</h1>
-      </div>
+    <section className="container-page py-8">
+      <h1 className="mb-6 font-display text-3xl">
+        Hello, {user.full_name.split(" ")[0]}
+      </h1>
 
       <div className="grid gap-10 lg:grid-cols-[240px_1fr]">
         <nav className="flex gap-2 overflow-x-auto lg:flex-col lg:gap-1">
           {TABS.map(({ id, label, icon: Icon }) => (
-            <button key={id} onClick={() => setParams({ tab: id })}
+            <button
+              key={id}
+              onClick={() => setParams({ tab: id })}
               className={`flex shrink-0 items-center gap-3 px-4 py-3 text-sm transition ${
-                active.id === id ? "bg-charcoal text-white" : "bg-white hover:bg-sand-light"
-              }`}>
+                active.id === id
+                  ? "bg-charcoal text-white"
+                  : "bg-white hover:bg-sand-light"
+              }`}
+            >
               <Icon size={18} /> {label}
             </button>
           ))}
-          <button onClick={handleLogout}
-           className="group flex shrink-0 items-center gap-3 bg-white px-4 py-3 text-sm transition-colors duration-200 hover:bg-red-50 hover:text-red-600 lg:mt-4">
+
+          <button
+            onClick={handleLogout}
+            className="group flex shrink-0 items-center gap-3 bg-white px-4 py-3 text-sm transition-colors duration-200 hover:bg-red-50 hover:text-red-600 lg:mt-4"
+          >
             <LogOut size={18} /> Log out
           </button>
         </nav>

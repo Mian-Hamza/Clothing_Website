@@ -22,6 +22,7 @@ import ProductReviews from "../components/product/ProductReviews";
 import SizeAdvisor from "../components/ai/SizeAdvisor";
 import TryOn from "../components/ai/TryOn";
 import Loader from "../components/ui/Loader";
+import AddToCartButton from "../components/ui/AddToCartButton";
 
 const FALLBACK = "https://placehold.co/800x1000/E3D5C3/171717?text=Funoon";
 
@@ -128,7 +129,7 @@ export default function ProductDetail() {
                 }
               }
 
-              setRelated(unique.slice(0, 4));
+              setRelated(unique.slice(0, 5));
             })
             .catch(() => {});
         }
@@ -271,29 +272,33 @@ export default function ProductDetail() {
     toast.success(`Size ${s} selected`);
   };
 
-  const handleAdd = () => {
-    if (!selected) return toast.error("Please select a size");
-    if (selected.stock === 0)
-      return toast.error("This size is sold out");
-
-    addItem(
-      {
-        variantId: Number(selected.id),
-        productId: Number(product.id),
-        slug: product.slug,
-        name: product.name,
-        image: images[0].url,
-        size,
-        color,
-        price: unitPrice,
-        stock: selected.stock,
-      },
-      qty
-    );
-
-    toast.success("Added to cart");
-    openCart();
-  };
+ const handleAdd = () => {
+  if (!selected) {
+    toast.error("Please select a size");
+    return false;
+  }
+  if (selected.stock === 0) {
+    toast.error("This size is sold out");
+    return false;
+  }
+  addItem(
+    {
+      variantId: Number(selected.id),
+      productId: Number(product.id),
+      slug: product.slug,
+      name: product.name,
+      image: images[0].url,
+      size,
+      color,
+      price: unitPrice,
+      stock: selected.stock,
+    },
+    qty
+  );
+  toast.success("Added to cart");
+  setTimeout(openCart, 1100); // let the tick animation play first
+  return true;
+};
 
   return (
     <>
@@ -483,26 +488,30 @@ export default function ProductDetail() {
                 )}
             </div>
 
-            {/* Quantity + add */}
-            <div className="mt-8 flex gap-3">
-              <QtySelector
-                value={qty}
-                max={maxQty}
-                onChange={setQty}
-              />
+            
+{/* Quantity + add */}
+<div className="mt-8 flex gap-3">
+  <QtySelector
+    value={qty}
+    max={maxQty}
+    onChange={setQty}
+  />
 
-              <button
-                onClick={handleAdd}
-                disabled={colorTotalStock === 0}
-                className="btn-primary flex-1 disabled:opacity-50"
-              >
-                {colorTotalStock === 0
-                  ? "Sold out"
-                  : selected
-                    ? "Add to cart"
-                    : "Select a size"}
-              </button>
-            </div>
+  <div className="flex-1">
+    <AddToCartButton
+      onAdd={handleAdd}
+      disabled={colorTotalStock === 0}
+      label={
+        colorTotalStock === 0
+          ? "Sold out"
+          : selected
+            ? "Add to cart"
+            : "Select a size"
+      }
+    />
+  </div>
+</div>
+
 
             <p className="mt-4 flex items-center gap-2 text-xs text-charcoal/60">
               <Truck size={14} /> Free shipping over Rs. 10,000 · Cash on
@@ -593,7 +602,7 @@ export default function ProductDetail() {
               You may also like
             </h2>
 
-            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-5">
               {related.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}

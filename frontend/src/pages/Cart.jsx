@@ -37,8 +37,8 @@ export default function Cart() {
   const remaining = FREE_SHIPPING_ABOVE - subtotal;
 
   return (
-    <section className="container-page py-12">
-      <h1 className="section-title mb-10">Shopping cart</h1>
+    <section className="container-page py-8">
+      <h1 className="section-title mb-6">Shopping cart</h1>
 
       <div className="grid gap-12 lg:grid-cols-[1fr_380px]">
         <ul className="divide-y divide-sand-light border-y border-sand-light">

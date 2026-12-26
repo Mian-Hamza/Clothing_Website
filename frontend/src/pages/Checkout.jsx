@@ -69,8 +69,8 @@ export default function Checkout() {
   };
 
   return (
-    <section className="container-page py-12">
-      <h1 className="section-title mb-10">Checkout</h1>
+    <section className="container-page py-8">
+      <h1 className="section-title mb-6">Checkout</h1>
 
       <form onSubmit={onSubmit} className="grid gap-12 lg:grid-cols-[1fr_400px]">
         <div className="space-y-10">

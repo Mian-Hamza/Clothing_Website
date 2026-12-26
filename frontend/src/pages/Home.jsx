@@ -1,7 +1,17 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MotionConfig, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Banknote, RefreshCcw, Ruler, Gem, Shirt, Truck } from "lucide-react"
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Banknote,
+  RefreshCcw,
+  Ruler,
+  Gem,
+  Shirt,
+  Truck,
+} from "lucide-react";
 import api from "../services/api";
 import ProductCard from "../components/ui/ProductCard";
 import ProductGridSkeleton from "../components/ui/ProductGridSkeleton";
@@ -67,19 +77,33 @@ function Word({ children, i, em }) {
 
 function SectionHead({ eyebrow, title, link, center }) {
   return (
-    <Reveal className={`mb-12 flex flex-wrap items-end gap-4 ${center ? "justify-center text-center" : "justify-between"}`}>
+    <Reveal
+      className={`mb-8 flex flex-wrap items-end gap-4 ${
+        center ? "justify-center text-center" : "justify-between"
+      }`}
+    >
       <div>
-        <p className={`mb-3 flex items-center gap-3 text-xs uppercase tracking-luxe text-sand-dark ${center ? "justify-center" : ""}`}>
-          <span className="h-px w-8 bg-sand" /> {eyebrow} {center && <span className="h-px w-8 bg-sand" />}
+        <p
+          className={`mb-3 flex items-center gap-3 text-xs uppercase tracking-luxe text-sand-dark ${
+            center ? "justify-center" : ""
+          }`}
+        >
+          <span className="h-px w-8 bg-sand" /> {eyebrow}{" "}
+          {center && <span className="h-px w-8 bg-sand" />}
         </p>
         <h2 className="font-display text-4xl md:text-5xl">{title}</h2>
       </div>
+
       {link && (
         <Link
           to={link}
           className="group hidden items-center gap-2 border-b border-charcoal pb-1 text-xs uppercase tracking-widest transition hover:border-sand-dark hover:text-sand-dark sm:flex"
         >
-          View all <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+          View all{" "}
+          <ArrowRight
+            size={14}
+            className="transition-transform group-hover:translate-x-1"
+          />
         </Link>
       )}
     </Reveal>
@@ -88,7 +112,7 @@ function SectionHead({ eyebrow, title, link, center }) {
 
 function ProductGrid({ products }) {
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {products.map((p, i) => (
         <Reveal key={`${p.id}-${p.color ?? ""}`} delay={(i % 4) * 0.08}>
           <ProductCard product={p} />
@@ -102,18 +126,24 @@ function Marquee() {
   const row = (
     <ul className="flex shrink-0 items-center gap-10 pr-10">
       {MARQUEE.map((t) => (
-        <li key={t} className="flex items-center gap-10 whitespace-nowrap text-xs uppercase tracking-luxe">
+        <li
+          key={t}
+          className="flex items-center gap-10 whitespace-nowrap text-xs uppercase tracking-luxe"
+        >
           <span>{t}</span>
           <Gem size={14} />
         </li>
       ))}
     </ul>
   );
+
   return (
     <div className="overflow-hidden bg-sand py-3.5 text-charcoal">
       <div className="animate-marquee flex w-max">
         {row}
-        <div aria-hidden="true" className="flex">{row}</div>
+        <div aria-hidden="true" className="flex">
+          {row}
+        </div>
       </div>
     </div>
   );
@@ -122,12 +152,23 @@ function Marquee() {
 function SpinBadge() {
   return (
     <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-charcoal ring-1 ring-sand/40">
-      <svg viewBox="0 0 120 120" className="slow-rotate absolute inset-0 h-full w-full text-sand" aria-hidden="true">
+      <svg
+        viewBox="0 0 120 120"
+        className="slow-rotate absolute inset-0 h-full w-full text-sand"
+        aria-hidden="true"
+      >
         <defs>
-          <path id="funoon-badge-circle" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" />
+          <path
+            id="funoon-badge-circle"
+            d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"
+          />
         </defs>
         <text fill="currentColor" fontSize="9">
-          <textPath href="#funoon-badge-circle" textLength="270" lengthAdjust="spacing">
+          <textPath
+            href="#funoon-badge-circle"
+            textLength="270"
+            lengthAdjust="spacing"
+          >
             FUNOON · NEW SEASON · FUNOON · NEW SEASON ·
           </textPath>
         </text>
@@ -145,7 +186,10 @@ function GlassCard({ icon: Icon, title, text, className, dur, delay }) {
       transition={{ delay: 1, duration: 0.6, ease }}
       className={`absolute ${className}`}
     >
-      <div className="animate-float" style={{ "--dur": dur, "--delay": delay, "--float": "10px" }}>
+      <div
+        className="animate-float"
+        style={{ "--dur": dur, "--delay": delay, "--float": "10px" }}
+      >
         <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 shadow-soft backdrop-blur-md">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sand text-charcoal">
             <Icon size={16} />
@@ -169,10 +213,11 @@ export default function Home() {
 
   useEffect(() => {
     let ignore = false;
+
     Promise.all([
       api.get("/categories"),
-      api.get("/products", { params: { featured: "true", limit: 4 } }),
-      api.get("/products", { params: { sort: "newest", limit: 8 } }),
+      api.get("/products", { params: { featured: "true", limit: 5 } }),
+      api.get("/products", { params: { sort: "newest", limit: 10 } }),
     ])
       .then(([c, f, l]) => {
         if (ignore) return;
@@ -182,13 +227,16 @@ export default function Home() {
       })
       .catch(() => {})
       .finally(() => !ignore && setLoading(false));
+
     return () => {
       ignore = true;
     };
   }, []);
 
   // The hero collage uses your own product photos
-  const photos = [...new Set([...featured, ...latest].map((p) => p.image_url).filter(Boolean))];
+  const photos = [
+    ...new Set([...featured, ...latest].map((p) => p.image_url).filter(Boolean)),
+  ];
   const shots = [...photos, ...FALLBACKS].slice(0, 3).map((u) => cdn(u, 900));
   const storyImage = cdn(photos[3] || photos[0] || FALLBACKS[1], 900);
 
@@ -201,7 +249,10 @@ export default function Home() {
           <div className="absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-sand/15 blur-3xl" />
           <div
             className="absolute inset-0 opacity-[0.06]"
-            style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "28px 28px" }}
+            style={{
+              backgroundImage: "radial-gradient(#fff 1px, transparent 1px)",
+              backgroundSize: "28px 28px",
+            }}
           />
         </div>
 
@@ -222,7 +273,9 @@ export default function Home() {
                 <Word i={1}>elegance,</Word>
               </span>
               <span className="block">
-                <Word i={2} em>tailored</Word>
+                <Word i={2} em>
+                  tailored
+                </Word>
                 <Word i={3}>for</Word>
                 <Word i={4}>you.</Word>
               </span>
@@ -234,8 +287,8 @@ export default function Home() {
               transition={{ delay: 0.7, duration: 0.7 }}
               className="mt-7 max-w-md leading-relaxed text-white/60"
             >
-              Thoughtfully crafted pieces in refined fabrics. Discover clothing made to be worn, loved and
-              returned to, season after season.
+              Thoughtfully crafted pieces in refined fabrics. Discover clothing
+              made to be worn, loved and returned to, season after season.
             </motion.p>
 
             <motion.div
@@ -244,8 +297,13 @@ export default function Home() {
               transition={{ delay: 0.85, duration: 0.7 }}
               className="mt-10 flex flex-wrap gap-4"
             >
-              <Link to="/shop" className="btn-sand">Shop the collection</Link>
-              <Link to="/shop?featured=true" className="btn-outline !border-white !text-white hover:!bg-white hover:!text-charcoal">
+              <Link to="/shop" className="btn-sand">
+                Shop the collection
+              </Link>
+              <Link
+                to="/shop?featured=true"
+                className="btn-outline !border-white !text-white hover:!bg-white hover:!text-charcoal"
+              >
                 Explore featured
               </Link>
             </motion.div>
@@ -265,7 +323,11 @@ export default function Home() {
               transition={{ delay: 0.3, duration: 0.9, ease }}
               className="absolute left-0 top-12 h-[78%] w-[54%] overflow-hidden rounded-t-full bg-sand-light"
             >
-              <img src={shots[0]} alt="Funoon collection" className="h-full w-full object-cover" />
+              <img
+                src={shots[0]}
+                alt="Funoon collection"
+                className="h-full w-full object-cover"
+              />
             </motion.div>
             <motion.div
               initial={{ opacity: 0, y: 60 }}
@@ -293,8 +355,22 @@ export default function Home() {
               <SpinBadge />
             </motion.div>
 
-            <GlassCard icon={Truck} title="Free shipping" text="Orders over Rs. 10,000" className="-left-2 bottom-28" dur="6s" delay="0s" />
-            <GlassCard icon={Banknote} title="Cash on delivery" text="Pay when it arrives" className="right-0 top-[34%]" dur="7s" delay="-3s" />
+            <GlassCard
+              icon={Truck}
+              title="Free shipping"
+              text="Orders over Rs. 10,000"
+              className="-left-2 bottom-28"
+              dur="6s"
+              delay="0s"
+            />
+            <GlassCard
+              icon={Banknote}
+              title="Cash on delivery"
+              text="Pay when it arrives"
+              className="right-0 top-[34%]"
+              dur="7s"
+              delay="-3s"
+            />
           </div>
         </div>
       </section>
@@ -303,28 +379,41 @@ export default function Home() {
 
       {/* ================= CATEGORIES ================= */}
       {categories.length > 0 && (
-        <section className="container-page py-24">
+        <section className="container-page py-12">
           <SectionHead eyebrow="Browse" title="Shop by category" />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {categories.map((c, i) => (
               <Reveal key={c.id} delay={i * 0.1}>
-                <Link to={`/shop?category=${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden bg-sand-light">
+                <Link
+                  to={`/shop?category=${c.slug}`}
+                  className="group relative block aspect-[4/5] overflow-hidden bg-sand-light"
+                >
                   <img
-                    src={cdn(c.image_url, 900) || `https://placehold.co/600x750/C6AD91/171717?text=${encodeURIComponent(c.name)}`}
+                    src={
+                      cdn(c.image_url, 900) ||
+                      `https://placehold.co/600x750/C6AD91/171717?text=${encodeURIComponent(c.name)}`
+                    }
                     alt={c.name}
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-[1200ms] ease-out group-hover:scale-110"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/10 to-transparent transition-opacity duration-500 group-hover:opacity-90" />
                   <span className="pointer-events-none absolute inset-3 border border-white/0 transition-colors duration-500 group-hover:border-white/50" />
-                  <span className="absolute left-6 top-6 text-xs tracking-luxe text-white/80">0{i + 1}</span>
+                  <span className="absolute left-6 top-6 text-xs tracking-luxe text-white/80">
+                    0{i + 1}
+                  </span>
                   <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-6 text-white">
                     <div>
                       <h3 className="font-display text-3xl">{c.name}</h3>
-                      <p className="mt-1 text-xs uppercase tracking-widest text-sand">{c.product_count} items</p>
+                      <p className="mt-1 text-xs uppercase tracking-widest text-sand">
+                        {c.product_count} items
+                      </p>
                     </div>
                     <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/50 transition-all duration-300 group-hover:border-sand group-hover:bg-sand group-hover:text-charcoal">
-                      <ArrowUpRight size={20} className="transition-transform duration-300 group-hover:rotate-45" />
+                      <ArrowUpRight
+                        size={20}
+                        className="transition-transform duration-300 group-hover:rotate-45"
+                      />
                     </span>
                   </div>
                 </Link>
@@ -335,28 +424,43 @@ export default function Home() {
       )}
 
       {/* ================= FEATURED ================= */}
-      <section className="bg-white py-24">
-        <div className="container-page">
-          <SectionHead eyebrow="Handpicked" title="Featured pieces" link="/shop?featured=true" center />
+      <section className="bg-white py-10">
+        <div className="container-wide">
+          <SectionHead
+            eyebrow="Handpicked"
+            title="Featured pieces"
+            link="/shop?featured=true"
+            center
+          />
           {loading ? (
-            <ProductGridSkeleton count={4} />
+            <ProductGridSkeleton count={5} />
           ) : featured.length ? (
             <ProductGrid products={featured} />
           ) : (
-            <p className="text-center text-charcoal/60">No featured products yet.</p>
+            <p className="text-center text-charcoal/60">
+              No featured products yet.
+            </p>
           )}
         </div>
       </section>
 
       {/* ================= STORY ================= */}
-      <section className="container-page py-24">
+      <section className="container-page py-14">
         <div className="grid items-center gap-16 lg:grid-cols-2">
           <Reveal className="relative mx-auto w-full max-w-md lg:mx-0">
             <div className="absolute -bottom-6 -left-6 h-full w-full border border-sand" />
-            <img src={storyImage} alt="" loading="lazy" className="relative aspect-[4/5] w-full bg-sand-light object-cover" />
-            <div className="animate-float absolute -right-5 top-10" style={{ "--dur": "7s", "--float": "10px" }}>
+            <img
+              src={storyImage}
+              alt=""
+              loading="lazy"
+              className="relative aspect-[4/5] w-full bg-sand-light object-cover"
+            />
+            <div
+              className="animate-float absolute -right-5 top-10"
+              style={{ "--dur": "7s", "--float": "10px" }}
+            >
               <div className="flex items-center gap-3 rounded-2xl bg-charcoal px-4 py-3 text-white shadow-soft">
-               <Shirt size={18} className="text-sand" />
+                <Shirt size={18} className="text-sand" />
                 <p className="text-xs uppercase tracking-widest">New season</p>
               </div>
             </div>
@@ -367,11 +471,13 @@ export default function Home() {
               <span className="h-px w-8 bg-sand" /> Our approach
             </p>
             <h2 className="font-display text-4xl leading-tight md:text-5xl">
-              Thoughtfully designed, <span className="italic text-sand-dark">made to be worn.</span>
+              Thoughtfully designed,{" "}
+              <span className="italic text-sand-dark">made to be worn.</span>
             </h2>
             <p className="mt-5 max-w-lg leading-relaxed text-charcoal/70">
-              At Funoon we believe great clothing should feel as good as it looks. Every piece is chosen for
-              its fabric, its cut and the way it moves with you.
+              At Funoon we believe great clothing should feel as good as it
+              looks. Every piece is chosen for its fabric, its cut and the way
+              it moves with you.
             </p>
             <ul className="mt-8 space-y-6">
               {STORY.map((s, i) => (
@@ -386,30 +492,42 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            <Link to="/shop" className="btn-primary mt-10">Discover the collection</Link>
+            <Link to="/shop" className="btn-primary mt-10">
+              Discover the collection
+            </Link>
           </Reveal>
         </div>
       </section>
 
       {/* ================= NEW ARRIVALS ================= */}
-      <section className="bg-white py-24">
-        <div className="container-page">
-          <SectionHead eyebrow="Just landed" title="New arrivals" link="/shop?sort=newest" center />
+      <section className="bg-white py-10">
+        <div className="container-wide">
+          <SectionHead
+            eyebrow="Just landed"
+            title="New arrivals"
+            link="/shop?sort=newest"
+            center
+          />
           {loading ? (
-            <ProductGridSkeleton count={8} />
+            <ProductGridSkeleton count={10} />
           ) : latest.length ? (
             <ProductGrid products={latest} />
           ) : (
-            <p className="text-center text-charcoal/60">New products are coming soon.</p>
+            <p className="text-center text-charcoal/60">
+              New products are coming soon.
+            </p>
           )}
-          <div className="mt-14 text-center">
-            <Link to="/shop" className="btn-outline">View all products</Link>
+
+          <div className="mt-10 text-center">
+            <Link to="/shop" className="btn-outline">
+              View all products
+            </Link>
           </div>
         </div>
       </section>
 
       {/* ================= PERKS ================= */}
-      <section className="container-page py-20">
+      <section className="container-page py-12">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {PERKS.map(({ icon: Icon, title, text }, i) => (
             <Reveal key={title} delay={i * 0.08}>

@@ -238,3 +238,8 @@ select:-webkit-autofill {
   .hang-swing, .twinkle, .animate-float, .text-shine, .animate-marquee, .slow-rotate { animation: none; }
   .drift { animation: none; opacity: 0.1; }
 }
+
+/* Wider container for product grids (5 per row) */
+.container-wide { margin-inline: auto; width: 100%; max-width: 1760px; padding-inline: 1rem; }
+@media (min-width: 640px)  { .container-wide { padding-inline: 1.5rem; } }
+@media (min-width: 1024px) { .container-wide { padding-inline: 2rem; } }
