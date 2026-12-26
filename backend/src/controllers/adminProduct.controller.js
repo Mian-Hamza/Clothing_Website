@@ -57,7 +57,7 @@ const parseProductBody = (b, partial = false) => {
 
 const parseImages = (list) => {
   if (!Array.isArray(list)) throw new HttpError(400, "images must be an array");
-  if (list.length > 12) throw new HttpError(400, "Maximum 12 images per product");
+  if (list.length > 20) throw new HttpError(400, "Maximum 20 images per product");
   const images = list.map((img, i) => {
     const url = cleanString(img.url, 500);
     if (!(url.startsWith("/uploads/") || url.startsWith("https://"))) {

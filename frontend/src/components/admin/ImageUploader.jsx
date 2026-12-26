@@ -79,7 +79,7 @@ const jxlToWebp = async (file) => {
 export default function ImageUploader({
   value,
   onChange,
-  max = 8,
+  max = 12,
   colors = [],
 }) {
   const [busy, setBusy] = useState(false);
