@@ -240,7 +240,7 @@ export default function Shop() {
         {/* Top bar: filters beside Sort by */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <p className="text-sm text-charcoal/60">
-            {loading ? "Loading..." : `${pagination.total} product${pagination.total === 1 ? "" : "s"}`}
+            {loading ? "Loading..." : `${pagination.total} item${pagination.total === 1 ? "" : "s"}`}
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -346,7 +346,7 @@ export default function Shop() {
         ) : (
           <>
             <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4">
-              {products.map((p) => <ProductCard key={p.id} product={p} />)}
+              {products.map((p) => <ProductCard key={`${p.id}-${p.color ?? ""}`} product={p} />)}
             </div>
             <Pagination page={pagination.page} pages={pagination.pages} onChange={goToPage} />
           </>

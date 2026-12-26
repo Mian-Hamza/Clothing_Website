@@ -11,6 +11,7 @@ const SORTS = {
 };
 
 // GET /api/products?category=men&search=linen&min_price=1000&max_price=9000&size=M&featured=true&sort=price_asc&page=1&limit=12
+// Returns one row per product AND colour, so every colour of a product gets its own card.
 export const listProducts = asyncHandler(async (req, res) => {
   const { page, limit, offset } = parsePagination(req.query);
   const where = ["p.is_active = TRUE"];
@@ -20,7 +21,7 @@ export const listProducts = asyncHandler(async (req, res) => {
     return `$${params.length}`;
   };
 
-  if (req.query.category) where.push(`c.slug = ${add(String(req.query.category))}`);
+  if (req.query.category) where.push(`cat.slug = ${add(String(req.query.category))}`);
 
   if (req.query.search) {
     const ph = add(`%${escapeLike(String(req.query.search).slice(0, 80))}%`);
@@ -34,11 +35,13 @@ export const listProducts = asyncHandler(async (req, res) => {
 
   if (req.query.featured === "true") where.push("p.is_featured = TRUE");
 
+  // the size must be in stock in THIS colour
   if (req.query.size) {
     where.push(
       `EXISTS (SELECT 1 FROM product_variants v
                 WHERE v.product_id = p.id AND v.is_active AND v.stock > 0
-                  AND v.size = ${add(String(req.query.size))})`
+                  AND v.size = ${add(String(req.query.size))}
+                  AND (col.color IS NULL OR v.color = col.color))`
     );
   }
 
@@ -47,25 +50,45 @@ export const listProducts = asyncHandler(async (req, res) => {
   const offsetPh = add(offset);
 
   const { rows } = await query(
-    `SELECT p.id, p.name, p.slug, p.price, p.compare_at_price, p.fabric, p.fit_type,
+    `WITH col AS (
+       SELECT v.product_id, v.color,
+              (ARRAY_AGG(v.color_hex ORDER BY (v.color_hex IS NULL), v.id))[1] AS color_hex,
+              SUM(v.stock)::int AS stock,
+              MIN(v.id) AS first_variant_id
+         FROM product_variants v
+        WHERE v.is_active
+        GROUP BY v.product_id, v.color
+     )
+     SELECT p.id, p.name, p.slug, p.price, p.compare_at_price, p.fabric, p.fit_type,
             p.garment_category, p.tryon_enabled, p.is_featured,
-            c.name AS category_name, c.slug AS category_slug,
-            (SELECT url FROM product_images i WHERE i.product_id = p.id
-              ORDER BY i.is_primary DESC, i.sort_order, i.id LIMIT 1) AS image_url,
-            (SELECT url FROM product_images i WHERE i.product_id = p.id
-              ORDER BY i.is_primary DESC, i.sort_order, i.id OFFSET 1 LIMIT 1) AS hover_image_url,
-            COALESCE((SELECT SUM(v.stock) FROM product_variants v
-                       WHERE v.product_id = p.id AND v.is_active), 0)::int AS total_stock,
-            COALESCE((SELECT json_agg(DISTINCT v.color) FROM product_variants v
-                       WHERE v.product_id = p.id AND v.is_active), '[]'::json) AS colors,
-                                   COALESCE((SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r
+            cat.name AS category_name, cat.slug AS category_slug,
+            col.color, col.color_hex,
+            -- photo of this colour first, then shared photos, then anything
+            (SELECT i.url FROM product_images i
+              WHERE i.product_id = p.id
+              ORDER BY CASE WHEN lower(i.color) = lower(col.color) THEN 0
+                            WHEN i.color IS NULL THEN 1 ELSE 2 END,
+                       i.is_primary DESC, i.sort_order, i.id
+              LIMIT 1) AS image_url,
+            -- second photo (shown on hover): never from another colour
+            (SELECT i.url FROM product_images i
+              WHERE i.product_id = p.id AND (i.color IS NULL OR lower(i.color) = lower(col.color))
+              ORDER BY CASE WHEN lower(i.color) = lower(col.color) THEN 0 ELSE 1 END,
+                       i.is_primary DESC, i.sort_order, i.id
+              OFFSET 1 LIMIT 1) AS hover_image_url,
+            COALESCE(col.stock, 0) AS total_stock,
+            COALESCE((SELECT json_agg(json_build_object('name', c2.color, 'hex', c2.color_hex, 'in_stock', c2.stock > 0)
+                                      ORDER BY c2.first_variant_id)
+                        FROM col c2 WHERE c2.product_id = p.id), '[]'::json) AS colors,
+            COALESCE((SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r
                        WHERE r.product_id = p.id AND NOT r.is_hidden), 0)::float AS rating_avg,
             (SELECT COUNT(*)::int FROM reviews r WHERE r.product_id = p.id AND NOT r.is_hidden) AS rating_count,
             COUNT(*) OVER()::int AS total_count
        FROM products p
-       LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN categories cat ON cat.id = p.category_id
+       LEFT JOIN col ON col.product_id = p.id
       WHERE ${where.join(" AND ")}
-      ORDER BY ${orderBy}
+      ORDER BY ${orderBy}, p.id, COALESCE(col.first_variant_id, 0)
       LIMIT ${limitPh} OFFSET ${offsetPh}`,
     params
   );

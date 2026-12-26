@@ -8,7 +8,10 @@ import { parseId, slugify, uniqueSlug } from "../utils/helpers.js";
 export const listCategories = asyncHandler(async (req, res) => {
   const { rows } = await query(
     `SELECT c.id, c.name, c.slug, c.description, c.image_url,
-            COUNT(p.id) FILTER (WHERE p.is_active)::int AS product_count
+            COALESCE(SUM(GREATEST(
+              (SELECT COUNT(DISTINCT v.color) FROM product_variants v
+                WHERE v.product_id = p.id AND v.is_active), 1)
+            ) FILTER (WHERE p.is_active), 0)::int AS product_count
        FROM categories c
        LEFT JOIN products p ON p.category_id = c.id
       WHERE c.is_active = TRUE

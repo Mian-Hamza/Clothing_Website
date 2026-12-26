@@ -90,7 +90,7 @@ function ProductGrid({ products }) {
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-4">
       {products.map((p, i) => (
-        <Reveal key={p.id} delay={(i % 4) * 0.08}>
+        <Reveal key={`${p.id}-${p.color ?? ""}`} delay={(i % 4) * 0.08}>
           <ProductCard product={p} />
         </Reveal>
       ))}

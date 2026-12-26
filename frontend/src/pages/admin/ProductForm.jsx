@@ -322,6 +322,13 @@ export default function ProductForm() {
                 ),
               ]}
             />
+            {new Set(form.variants.map((v) => v.color.trim()).filter((c) => c && c !== "Default")).size > 1 &&
+  form.images.some((i) => !i.color) && (
+    <p className="mt-3 bg-amber-50 p-3 text-xs text-amber-800">
+      This product has several colours. Choose a colour under each photo so every colour card in the shop shows
+      its own photo. Photos set to “All colours” appear for every colour.
+    </p>
+  )}
           </Card>
 
           <Card title="Sizes, colours and stock">
