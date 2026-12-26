@@ -115,7 +115,7 @@ export const listProducts = asyncHandler(async (req, res) => {
                         OR lower(i.color) = lower(col.color)
                       )
                     ORDER BY rk, i.is_primary DESC, i.sort_order, i.id
-                    LIMIT 20
+                    LIMIT 15
                  ) x),
               '[]'::json
             ) AS images,
